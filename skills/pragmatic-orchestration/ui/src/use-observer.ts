@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { type FinalAnswer, finalSchema, get, pageSchema, runPath, runsSchema } from "./api";
+import {
+  type FinalAnswer,
+  finalSchema,
+  get,
+  pageSchema,
+  type RunTimelineMarkers,
+  runPath,
+  runsSchema,
+  timelineSchema,
+} from "./api";
 import { appendEvents, emptyTimeline } from "./presentation";
 
 const message = (error: unknown) => (error instanceof Error ? error.message : "Observation failed");
@@ -92,4 +101,37 @@ export function useOutput(runId: string, fromStart: number) {
     };
   }, [runId, fromStart]);
   return { timeline, final, error, ready, earlier, resetNotice };
+}
+
+export function useTimelineMarkers(runIds: string[], enabled: boolean) {
+  const [markers, setMarkers] = useState<Record<string, RunTimelineMarkers>>({});
+  const key = runIds.slice(0, 50).join(",");
+  useEffect(() => {
+    if (!enabled || !key) {
+      setMarkers({});
+      return;
+    }
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        const result = await get(
+          `/api/timeline?ids=${encodeURIComponent(key)}`,
+          timelineSchema,
+          AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]),
+        );
+        if (controller.signal.aborted) return;
+        setMarkers(result.markers);
+      } catch {
+        // Retain last known markers on transient network hiccups.
+      }
+      if (!controller.signal.aborted) timer = setTimeout(poll, document.hidden ? 6000 : 2500);
+    }
+    void poll();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [key, enabled]);
+  return markers;
 }

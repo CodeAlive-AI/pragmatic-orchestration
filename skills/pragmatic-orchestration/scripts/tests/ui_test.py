@@ -180,6 +180,51 @@ class ObserverTests(unittest.TestCase):
             self.events("not-a-cursor")
         self.assertEqual(error.exception.code, 400)
 
+    def test_timeline_endpoint_is_read_only_and_returns_markers(self):
+        self.write_event("working")
+        self.registry.update_state(
+            self.run_id,
+            steers={
+                "c1": {
+                    "seq": 1,
+                    "status": "applied",
+                    "delivery_class": "same_turn",
+                    "updated_at": "2026-12-01T10:05:00Z",
+                }
+            },
+            active_tools={"call-1": {"tool": "bash"}},
+        )
+        run_dir = self.registry.run_path(self.run_id)
+        (run_dir / "deliveries.jsonl").write_text(
+            json.dumps({"ts": "2026-12-01T10:10:00Z", "via": "wait", "format": "json"}) + "\n",
+            encoding="utf-8",
+        )
+        self.registry.update_meta(
+            self.run_id,
+            status="failed",
+            error="HTTP 429 Too Many Requests",
+            switched_from={"model": "fast", "effort": "low"},
+        )
+        runs = self.request("/api/runs")["runs"]
+        self.assertEqual(runs[0]["error_kind"], "quota_exhausted")
+        self.assertEqual(runs[0]["switched_from"], {"model": "fast", "effort": "low"})
+
+        tl = self.request(f"/api/timeline?ids={self.run_id},missing-id")
+        self.assertIn(self.run_id, tl["markers"])
+        self.assertNotIn("missing-id", tl["markers"])
+        marker = tl["markers"][self.run_id]
+        self.assertEqual(len(marker["steers"]), 1)
+        self.assertEqual(marker["steers"][0]["status"], "applied")
+        self.assertEqual(len(marker["deliveries"]), 1)
+        self.assertEqual(marker["deliveries"][0]["via"], "wait")
+        self.assertEqual(marker["active_tools_count"], 1)
+        self.assertTrue(marker["last_event_at"])
+
+        with self.assertRaises(HTTPError) as error:
+            urlopen(Request(self.base + "/api/timeline", method="POST"), timeout=3)
+        self.assertEqual(error.exception.code, 405)
+        error.exception.close()
+
 
 class FocusTests(unittest.TestCase):
     def setUp(self):

@@ -68,8 +68,14 @@ own native verification.
   known run even if it has finished. If the session is unavailable, the view
   states that it is showing all runs by that launcher. An unknown launcher fails
   explicitly. Use the plain UI to inspect older runs that lack provenance.
-- **Errors** lists failed runs, stopped supervisors, unreadable records, and
-  unknown status. It is a diagnostic filter, not a request for user approval.
+- Switch between **Detail** and **Timeline** in the top bar. **Timeline** groups
+  visible runs by recorded caller session (using an opaque session tag, never
+  raw session IDs) and renders proportional swimlanes with steer markers, answer
+  delivery markers, continuation/model-swap badges, and quiet duration hints.
+  Clicking any swimlane opens that run's Detail view.
+- **Errors** lists failed runs, quota-exhausted runs (`Quota exhausted`),
+  stopped supervisors, unreadable records, and unknown status. It is a
+  diagnostic filter, not a request for user approval.
   A dead supervisor is labelled **Supervisor stopped** and never counted active.
   Silence does not establish that an agent is idle.
 - Theme follows the operating system by default. Choose **Light** or **Dark**

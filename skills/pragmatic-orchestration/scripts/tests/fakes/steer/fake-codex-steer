@@ -81,6 +81,46 @@ def main() -> int:
             done.set()
 
     def worker(my_gen, my_turn):
+        if mode == "quota":
+            time.sleep(slow)
+            with lock:
+                if my_gen != worker_gen or active_turn != my_turn:
+                    return
+                notify(
+                    "turn/completed",
+                    {
+                        "threadId": thread_id,
+                        "turn": {
+                            "id": my_turn,
+                            "status": "failed",
+                            "error": {
+                                "codexErrorInfo": "usageLimitExceeded",
+                                "message": "You've hit your usage limit",
+                            },
+                            "items": [],
+                        },
+                    },
+                )
+                done.set()
+            return
+        if mode == "steady":
+            for i in range(4):
+                time.sleep(slow)
+                with lock:
+                    if my_gen != worker_gen or active_turn != my_turn:
+                        return
+                    chunk = f"STEP{i}_"
+                    text_parts.append(chunk)
+                notify(
+                    "item/agentMessage/delta",
+                    {"threadId": thread_id, "turnId": my_turn, "delta": chunk},
+                )
+            with lock:
+                if my_gen != worker_gen or active_turn != my_turn:
+                    return
+                text_parts.append("DONE")
+                finish_turn("completed", end_run=True)
+            return
         time.sleep(slow)
         with lock:
             if my_gen != worker_gen or active_turn != my_turn:

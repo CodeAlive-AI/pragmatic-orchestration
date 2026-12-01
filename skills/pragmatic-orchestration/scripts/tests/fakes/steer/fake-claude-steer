@@ -38,6 +38,11 @@ def main() -> int:
 
     mode = os.environ.get("PORCH_FAKE_CLAUDE_STEER_MODE", "ok")
     slow = float(os.environ.get("PORCH_FAKE_STEER_SLOW", "0.3"))
+    session_id = "fake-claude-session"
+    if "--resume" in sys.argv:
+        idx = sys.argv.index("--resume")
+        if idx + 1 < len(sys.argv):
+            session_id = sys.argv[idx + 1]
     users = []
     interrupted = False
 
@@ -76,7 +81,7 @@ def main() -> int:
                     users = []
                     deadline = time.time() + 5.0
                 elif obj.get("type") == "user":
-                    print(json.dumps({"type": "system", "subtype": "init", "session_id": "fake-claude-session"}), flush=True)
+                    print(json.dumps({"type": "system", "subtype": "init", "session_id": session_id}), flush=True)
                     # Replay user message
                     print(json.dumps(obj), flush=True)
                     users.append(obj)
@@ -118,6 +123,18 @@ def main() -> int:
         except Exception:
             pass
 
+    if mode == "quota":
+        print(
+            json.dumps(
+                {
+                    "type": "result",
+                    "is_error": True,
+                    "result": "You've hit your usage limit; please retry after reset",
+                }
+            ),
+            flush=True,
+        )
+        return 1
     result = "FAKE_CLAUDE_STEER_OK"
     if any((u.get("uuid") or "") != "initial" for u in users):
         result += "_STEERED"

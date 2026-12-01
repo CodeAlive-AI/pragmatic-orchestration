@@ -138,6 +138,21 @@ export function RunDetail({ run }: { run: Run }) {
                 <dd>{run.continued_from}</dd>
               </>
             )}
+            {run.switched_from && (
+              <>
+                <dt>Switched from</dt>
+                <dd>
+                  {run.switched_from.model || "—"}
+                  {run.switched_from.effort ? ` (${run.switched_from.effort})` : ""}
+                </dd>
+              </>
+            )}
+            {run.error_kind && (
+              <>
+                <dt>Failure class</dt>
+                <dd>{run.error_kind.replaceAll("_", " ")}</dd>
+              </>
+            )}
             {run.exit_code != null && (
               <>
                 <dt>Exit code</dt>

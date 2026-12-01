@@ -91,6 +91,12 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/runs":
             self.send_json(200, self.server.observer.runs())
             return
+        if url.path == "/api/timeline":
+            query = parse_qs(url.query)
+            raw_ids = ",".join(query.get("ids", []))
+            run_ids = [item.strip() for item in raw_ids.split(",") if item.strip()]
+            self.send_json(200, self.server.observer.timeline(run_ids))
+            return
         parts = url.path.split("/")
         if len(parts) != 5 or parts[1:3] != ["api", "runs"]:
             self.send_json(404, {"error": "Unknown observer route"})

@@ -13,11 +13,13 @@ gets too many of the wrong kind. Name the checks you want.
 ## Contents
 
 - [Start from behavior and risk](#start-from-behavior-and-risk)
+- [Check the feedback loop first](#check-the-feedback-loop-first)
 - [Pick the level](#pick-the-level)
 - [A check must be able to fail](#a-check-must-be-able-to-fail)
 - [Keep the suite small](#keep-the-suite-small)
 - [Put the plan in the brief](#put-the-plan-in-the-brief)
 - [Reading the evidence](#reading-the-evidence)
+- [Delegating verification on parallel waves](#delegating-verification-on-parallel-waves)
 - [Examples](#examples)
 
 ## Start from behavior and risk
@@ -37,6 +39,24 @@ Take expected values from the requirement, the domain rule, an external contract
 or an independent reference. An expected value computed by repeating the
 implementation's algorithm proves nothing. Change the plan when requirements or
 risks change, not to fit a failing implementation.
+
+## Check the feedback loop first
+
+An executor is only as reliable as the verification signal it can run on its
+own. Before dispatching cheaper or parallel executors into a subsystem, check
+whether a fast, deterministic, isolated check exists (a targeted test command,
+typecheck/lint, or reproduction script that finishes in seconds to a couple of
+minutes):
+
+- If a fast local command exists, name the exact command in every brief so
+  executors iterate against real signals rather than guessing.
+- If tests take tens of minutes, depend on flaky shared environments, or lack a
+  reproducible local harness, do not scale out implementation yet. Make building
+  or fixing the fast local check the first assignment inside the repository.
+- If the friction lives outside the repository (misconfigured environment
+  variables, missing toolchain pieces, broken dev infra or harness hooks),
+  diagnose it and propose a concrete fix to the user for approval before burning
+  executor turns on workarounds.
 
 ## Pick the level
 
@@ -128,6 +148,27 @@ rewritten expected value.
 Accept when the required gates and the planned checks have real evidence and no
 concrete concern is left. Verification grows only for a new failure, a relevant
 change, or an uncertainty that is still open.
+
+## Delegating verification on parallel waves
+
+When several writers run in parallel or diffs are large, reading every line and
+test log in the coordinator's own session fills frontier context and accelerates
+compaction. Offload the first pass to a dedicated read-only **verifier** without
+giving up ownership of the requirements or final acceptance:
+
+- **What stays with you:** designing the verification table, resolving disputes,
+  inspecting high-risk seams directly, and making the acceptance call.
+- **How to run the verifier:** use a read-only `porch review ask --assignment`
+  or `porch review code` worker (preferably from another model family than the
+  implementer). Give it the verbatim original requirement, the verification
+  table, the changed files or diff, and explicit adversarial questions — never
+  the implementer's confidence or summary as proof.
+- **What the verifier returns:** a pass/fail verdict per row of the verification
+  table with `file:line` citations, actual check commands and outputs, and
+  concrete counterexamples for any gap or weakened assertion.
+- **Closing the loop:** send verified defects back to the implementing executor
+  as focused corrections; accept only when the verifier's evidence and your
+  spot-checks leave no unresolved risk.
 
 ## Examples
 

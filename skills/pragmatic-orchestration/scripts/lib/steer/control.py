@@ -12,16 +12,21 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from .board import run_board
+from .classify import QUOTA_EXHAUSTED, classify_failure
 from .delivery import record_delivery
 from .mailbox import Mailbox, MailboxError
 from .registry import Registry, RegistryError, TERMINAL_STATUSES
 from .util import preview_text, progress, utc_now_iso
 from .waiter import (
     EXIT_NO_FINAL_TEXT,
+    EXIT_WAIT_STALLED,
     EXIT_WAIT_TIMEOUT,
     failure_reason,
+    idle_seconds,
     observe_once,
     wait_for_any,
+    wait_for_any_ex,
     derive_exit_code,
     poll_once,
     read_final_text,
@@ -146,6 +151,11 @@ def cmd_status(args: argparse.Namespace) -> int:
             )
 
     reason = failure_reason(reg, args.run_id, meta) if meta.get("status") == "failed" else None
+    err_kind = (
+        classify_failure(reason or meta.get("error"), meta=meta)
+        if meta.get("status") == "failed"
+        else None
+    )
     payload: Dict[str, Any] = {
         "run_id": args.run_id,
         "status": meta.get("status"),
@@ -155,14 +165,17 @@ def cmd_status(args: argparse.Namespace) -> int:
         "effort": meta.get("effort"),
         "persist_session": bool(meta.get("persist_session")),
         "continued_from": meta.get("continued_from"),
+        "switched_from": meta.get("switched_from"),
         "pid": meta.get("pid"),
         "child_pid": meta.get("child_pid"),
         "exit_code": meta.get("exit_code"),
         "error": meta.get("error"),
+        "error_kind": err_kind,
         "failure_reason": reason,
         "started_at": meta.get("started_at"),
         "updated_at": meta.get("updated_at"),
         "finished_at": meta.get("finished_at"),
+        "idle_seconds": idle_seconds(meta),
         "registry_recovered": bool(meta.get("recovery_count")),
         "registry_recovery_count": int(meta.get("recovery_count") or 0),
         "registry_recovery_reason": meta.get("recovery_reason"),
@@ -194,6 +207,19 @@ def cmd_status(args: argparse.Namespace) -> int:
             f"model={meta.get('model')} effort={meta.get('effort')}"
         )
         print(f"agent={meta.get('agent_id')} pid={meta.get('pid')} child={meta.get('child_pid')}")
+        if isinstance(meta.get("switched_from"), dict):
+            sf = meta["switched_from"]
+            print(
+                f"switched_from=model:{sf.get('model') or '(none)'} "
+                f"effort:{sf.get('effort') or '(none)'}"
+            )
+        if err_kind:
+            extra = (
+                " (quota/rate limit reached; inspect `porch quota` or switch model/profile instead of blind retry)"
+                if err_kind == QUOTA_EXHAUSTED
+                else ""
+            )
+            print(f"error_kind={err_kind}{extra}")
         if reason or meta.get("error"):
             print(f"error={reason or meta.get('error')}")
         print(
@@ -313,13 +339,15 @@ def cmd_wait(args: argparse.Namespace) -> int:
         )
 
     try:
-        snap = wait_for_terminal(
+        snapshots, timed_out, stalled = wait_for_any_ex(
             reg,
-            args.run_id,
+            [args.run_id],
             poll_interval=args.poll_interval,
             on_event=_heartbeat,
             timeout=getattr(args, "timeout", None),
+            stall_seconds=getattr(args, "stall_seconds", None),
         )
+        snap = snapshots[args.run_id]
     except _Interrupted:
         sys.stderr.write(
             f"Error: interrupted; run {args.run_id} is untouched. "
@@ -332,7 +360,18 @@ def cmd_wait(args: argparse.Namespace) -> int:
 
     if not snap.terminal:
         payload = _observation(reg, args.run_id, snap)
-        payload["timed_out"] = True
+        payload["timed_out"] = timed_out
+        if stalled:
+            payload["stalled"] = True
+            if not args.quiet:
+                if args.json:
+                    print(json.dumps(payload, ensure_ascii=False))
+                else:
+                    sys.stderr.write(
+                        f"Wait stopped: run {args.run_id} emitted no new events for "
+                        f"{args.stall_seconds:g}s (status={snap.status}); worker is untouched.\n"
+                    )
+            return EXIT_WAIT_STALLED
         if not args.quiet:
             if args.json:
                 print(json.dumps(payload, ensure_ascii=False))
@@ -343,8 +382,14 @@ def cmd_wait(args: argparse.Namespace) -> int:
     meta = snap.meta
     code = derive_exit_code(meta)
     reason = failure_reason(reg, args.run_id, meta) if meta.get("status") == "failed" else None
+    err_kind = (
+        classify_failure(reason or meta.get("error"), meta=meta)
+        if meta.get("status") == "failed"
+        else None
+    )
     if reason and not args.quiet and not args.json:
-        sys.stderr.write(f"Error: run {args.run_id} failed: {reason}\n")
+        tag = f" [{err_kind}]" if err_kind else ""
+        sys.stderr.write(f"Error: run {args.run_id} failed{tag}: {reason}\n")
     found = read_final_text(reg, args.run_id, meta)
     progress(
         "done",
@@ -377,10 +422,12 @@ def cmd_wait(args: argparse.Namespace) -> int:
             "exit_code": code,
             "run_exit_code": meta.get("exit_code"),
             "error": meta.get("error"),
+            "error_kind": err_kind,
             "failure_reason": reason,
             "agent_id": meta.get("agent_id"),
             "backend": meta.get("backend"),
             "model": meta.get("model"),
+            "effort": meta.get("effort"),
             "cwd": meta.get("cwd"),
             "artifacts_dir": meta.get("artifacts_dir"),
             "detach_log": meta.get("detach_log"),
@@ -389,6 +436,7 @@ def cmd_wait(args: argparse.Namespace) -> int:
             "duration_s": _duration_seconds(meta),
             "persist_session": bool(meta.get("persist_session")),
             "continued_from": meta.get("continued_from"),
+            "switched_from": meta.get("switched_from"),
             "final_path": final_path,
             "final_available": found is not None,
             # Deliberately the FULL body — this is what `status --json` truncates.
@@ -729,13 +777,22 @@ def _observation(reg: Registry, run_id: str, snap) -> Dict[str, Any]:
         payload = {"run_id": run_id, "events": [], "next_cursor": None, "events_error": str(e)}
     # The wait's snapshot determines readiness, even if completion raced the
     # progress read. The caller can observe that completion on the next wait.
+    err_kind = (
+        classify_failure(snap.meta.get("error"), meta=snap.meta)
+        if snap.status == "failed"
+        else None
+    )
     payload.update(status=snap.status, terminal=snap.terminal,
                    exit_code=derive_exit_code(snap.meta) if snap.terminal else None,
-                   error=snap.meta.get("error"), artifacts_dir=snap.meta.get("artifacts_dir"),
+                   error=snap.meta.get("error"), error_kind=err_kind,
+                   artifacts_dir=snap.meta.get("artifacts_dir"),
                    agent_id=snap.meta.get("agent_id"), model=snap.meta.get("model"),
+                   effort=snap.meta.get("effort"),
+                   switched_from=snap.meta.get("switched_from"),
                    started_at=snap.meta.get("started_at"), finished_at=snap.meta.get("finished_at"),
                    active_tools={} if snap.terminal else (snap.state.get("active_tools") or {}),
-                   elapsed_seconds=_duration_seconds(snap.meta, include_running=True))
+                   elapsed_seconds=_duration_seconds(snap.meta, include_running=True),
+                   idle_seconds=idle_seconds(snap.meta))
     return payload
 
 
@@ -753,14 +810,25 @@ def cmd_wait_any(args: argparse.Namespace) -> int:
         pending = [rid for rid in run_ids if rid not in acknowledged]
         if not pending:
             raise RegistryError("at least one unacknowledged target is required")
-        snapshots, timed_out = wait_for_any(reg, pending, timeout=args.timeout)
+        snapshots, timed_out, stalled = wait_for_any_ex(
+            reg,
+            pending,
+            timeout=args.timeout,
+            stall_seconds=getattr(args, "stall_seconds", None),
+        )
         ready = [rid for rid, snap in snapshots.items() if snap.terminal]
         for rid in acknowledged:
             snapshots[rid] = poll_once(reg, rid)
+        runs_payload = [_observation(reg, rid, snapshots[rid]) for rid in run_ids]
+        quota_exhausted = [
+            r["run_id"] for r in runs_payload if r.get("error_kind") == QUOTA_EXHAUSTED
+        ]
         payload = {
             "timed_out": timed_out,
+            "stalled": stalled,
             "ready": ready,
-            "runs": [_observation(reg, rid, snapshots[rid]) for rid in run_ids],
+            "quota_exhausted": quota_exhausted,
+            "runs": runs_payload,
         }
     except _Interrupted:
         sys.stderr.write("Error: wait interrupted; all workers are untouched.\n")
@@ -769,6 +837,8 @@ def cmd_wait_any(args: argparse.Namespace) -> int:
         sys.stderr.write(f"Error: {e}\n")
         return e.exit_code
     print(json.dumps(payload, ensure_ascii=False))
+    if stalled:
+        return EXIT_WAIT_STALLED
     return EXIT_WAIT_TIMEOUT if timed_out else 0
 
 
@@ -822,6 +892,12 @@ def cmd_list(args: argparse.Namespace) -> int:
                 "finished_at": m.get("finished_at"),
                 "exit_code": m.get("exit_code"),
                 "error": m.get("error"),
+                "error_kind": (
+                    classify_failure(m.get("error"), meta=m)
+                    if m.get("effective_status") == "failed" or m.get("status") == "failed"
+                    else None
+                ),
+                "switched_from": m.get("switched_from"),
             }
             for m in runs
         ]
@@ -843,6 +919,31 @@ def cmd_list(args: argparse.Namespace) -> int:
             f"{str(m.get('agent_id')):<20} {str(m.get('started_at')):<21} {m.get('cwd')}"
         )
     return 0
+
+
+def cmd_board(args: argparse.Namespace) -> int:
+    reg = Registry(Path(args.registry_root) if args.registry_root else None)
+    try:
+        return run_board(
+            reg,
+            run_ids=args.run_ids or None,
+            include_all=args.all,
+            mine=args.mine,
+            watch=args.watch,
+            interval=args.interval,
+            limit=args.limit,
+            as_json=args.json,
+        )
+    except (RegistryError, ValueError) as e:
+        sys.stderr.write(f"Error: {e}\n")
+        return e.exit_code if isinstance(e, RegistryError) else 5
+
+
+def _positive_timeout(value: str) -> float:
+    parsed = _timeout(value)
+    if parsed <= 0:
+        raise argparse.ArgumentTypeError("value must be > 0")
+    return parsed
 
 
 def _nonnegative_int(value: str, flag: str) -> int:
@@ -908,11 +1009,23 @@ def main(argv: Optional[list] = None) -> int:
     w.add_argument("--json", action="store_true")
     w.add_argument("--quiet", action="store_true")
     w.add_argument("--timeout", type=_timeout, default=None, help="observation seconds; 0 = snapshot")
+    w.add_argument(
+        "--stall-seconds",
+        type=_positive_timeout,
+        default=None,
+        help="wake early (exit 125) if no new events/state changes arrive for SEC seconds",
+    )
     w.set_defaults(func=cmd_wait)
 
     wa = sub.add_parser("wait-any", description="Wait for any target; always emits bounded JSON progress.")
     wa.add_argument("run_ids", nargs="+")
     wa.add_argument("--timeout", type=_timeout, default=None)
+    wa.add_argument(
+        "--stall-seconds",
+        type=_positive_timeout,
+        default=None,
+        help="wake early (exit 125) if any active target emits no new events/state changes for SEC seconds",
+    )
     wa.add_argument("--acknowledged", action="append", default=[], metavar="RUN_ID",
                     help="already collected terminal run; retain its status without waking again (repeatable)")
     wa.set_defaults(func=cmd_wait_any)
@@ -955,6 +1068,19 @@ def main(argv: Optional[list] = None) -> int:
     ls.add_argument("--reap", action="store_true", help="mark dead-supervisor runs failed")
     ls.add_argument("--json", action="store_true")
     ls.set_defaults(func=cmd_list)
+
+    bd = sub.add_parser(
+        "board",
+        description="Read-only terminal overview of runs grouped by caller session.",
+    )
+    bd.add_argument("run_ids", nargs="*", help="optional explicit run ids to display")
+    bd.add_argument("--all", action="store_true", help="include finished runs (default: active only)")
+    bd.add_argument("--mine", action="store_true", help="scope to this caller session")
+    bd.add_argument("--watch", action="store_true", help="refresh periodically until Ctrl-C")
+    bd.add_argument("--interval", type=_positive_timeout, default=2.0, help="refresh interval in seconds")
+    bd.add_argument("--limit", type=int, default=50)
+    bd.add_argument("--json", action="store_true")
+    bd.set_defaults(func=cmd_board)
 
     # Python 3.11's ordinary subparser rejects optional positional guidance
     # after flags (steer RUN --mode queue "text"). Intermixed parsing supports

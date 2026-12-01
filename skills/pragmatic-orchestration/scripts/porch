@@ -36,20 +36,21 @@ Usage:
   porch review ask [options] ["question"]
   porch review ask -a <agent-id> --researcher <agent-id> [--researcher ...] [--assignment] ["task"]
   porch review code -a <agent-id> [options] <file|--diff>
-  porch delegate -a <exact-agent-id> ["task"]
+  porch delegate -a <exact-agent-id> [--model MODEL] [--effort LEVEL] ["task"]
   porch delegate -a <exact-agent-id> --one-shot ["task"]
   porch delegate -a <exact-agent-id> --detach ["task"]
-  porch delegate -a <codex-profile> --persist-session [--detach] "task"
-  porch delegate -a <codex-profile> --continue-run RUN_ID [--detach] "follow-up"
-  porch delegate -a <codex-profile> --continue-run RUN_ID --recover-session [--detach] "remaining work"
+  porch delegate -a <codex|claude-profile> --persist-session [--detach] "task"
+  porch delegate -a <codex|claude-profile> --continue-run RUN_ID [--model MODEL] [--effort LEVEL] [--detach] "follow-up"
+  porch delegate -a <codex|claude-profile> --continue-run RUN_ID --recover-session [--detach] "remaining work"
   porch delegate steer RUN_ID [--mode auto|queue|interrupt] [--prompt-file FILE] "guidance"
   porch delegate status RUN_ID [--json]
   porch delegate cancel RUN_ID
-  porch delegate wait RUN_ID [--timeout SEC] [--json] [--quiet]
-  porch delegate wait-any RUN_ID [RUN_ID ...] [--timeout SEC]
+  porch delegate wait RUN_ID [--timeout SEC] [--stall-seconds SEC] [--json] [--quiet]
+  porch delegate wait-any RUN_ID [RUN_ID ...] [--timeout SEC] [--stall-seconds SEC]
   porch delegate watch RUN_ID [--heartbeat SEC] [--json]
   porch delegate events RUN_ID [--cursor N] [--max-events N]
   porch delegate list [--active|--all] [--reap] [--json]
+  porch delegate board [RUN_ID ...] [--all] [--mine] [--watch] [--interval SEC] [--json]
   porch media transcribe -a <agent-id> [--format text|srt|vtt|json] [--out FILE] FILE
   porch media image describe -a <agent-id> --input IMAGE [--input IMAGE ...] ["question"]
   porch media image generate -a <agent-id> [--count N] [--aspect 16:9] [--out-dir DIR] "prompt"

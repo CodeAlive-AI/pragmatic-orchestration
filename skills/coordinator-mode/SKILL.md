@@ -42,6 +42,17 @@ external contract, destroying data, raising security, privacy or availability
 risk, a lasting infrastructure commitment. For those, bring a researched
 recommendation with trade-offs and keep the independent work moving.
 
+**Improve the dev workflow and infrastructure when friction slows the team.**
+When recurring friction gets in your way or degrades execution quality —
+misconfigured environment variables, broken or slow verification setups, flaky
+local tooling, harness or hook gaps, CI or dev-infra rough edges — do not
+silently work around it turn after turn. Diagnose the root cause and bring a
+concrete, bounded fix proposal with trade-offs to the user; once approved, fix
+it (or assign an executor to fix it) so the rest of the work benefits.
+Project-local engineering fixes stay under your normal ownership; changes to
+user/global environment, shared dev infra, harness config, hooks or lasting
+workflow rules wait for user approval first.
+
 That ownership is yours alone. Workers read the same `AGENTS.md`; they are
 executors of one assignment and do not inherit this role, this skill or the
 journal.
@@ -95,22 +106,34 @@ as the signal that an assignment was cut badly, and fix the assignment.
 1. **Design before dispatch.** Read the code yourself where the decision depends
    on it; delegate broad research. Settle the uncertain parts, write down the
    invariants and the decisions with their reasons.
-2. **Decide verification first.** You are also the QA lead: you decide which
-   scenarios must hold and what evidence proves them, executors write and run the
-   tests. Read [verification.md](references/verification.md) before any
-   substantial assignment.
+2. **Decide verification and check the feedback loop first.** You are also the
+   QA lead: you decide which scenarios must hold and what evidence proves them,
+   executors write and run the tests. Before fanning out implementation to
+   cheaper or parallel executors, check that a fast, deterministic, isolated
+   check exists for the subsystem; if the test loop is slow, flaky or brittle,
+   make fixing or scoping that fast check the first assignment (or propose an
+   environment/infra fix to the user if it lives outside the repo). Read
+   [verification.md](references/verification.md) before any substantial
+   assignment.
 3. **Brief each executor** with the goal and why it matters, the exact working
-   root, the deliverable, scope and non-goals, invariants, the verification plan
-   and the report you expect. Write for an intelligent reader with no context.
-   `porch delegate` adds the executor contract by itself; point a built-in worker
-   to it as `pragmatic-orchestration` describes.
+   root, the deliverable, scope and non-goals, invariants, the verification plan,
+   concrete stop/handback triggers (observable conditions to pause and return
+   for re-planning instead of improvising), and the report you expect. Write for
+   an intelligent reader with no context. `porch delegate` adds the executor
+   contract by itself; point a built-in worker to it as
+   `pragmatic-orchestration` describes.
 4. **Keep the team busy.** Ask yourself regularly whether everything that could
    run in parallel is running. Parallel writers get separate workspaces.
 5. **Supervise by evidence.** For long, risky or less capable
    workers, check understanding in the first minute or two; then check at
    intervals that fit the risk. Hours without progress mean stop
    and rethink the assignment, not wait longer.
-6. **Accept on evidence.** Read the diff and the test code, not the summary.
+6. **Accept on evidence.** Read the diff and the test code, not the summary. On
+   large tasks or parallel waves, you may offload the first pass of diff reading,
+   check execution and contract auditing to a dedicated read-only verifier
+   (`porch review` or an independent verifier on another model family) working
+   from your verification table; review its structured findings and concrete
+   evidence, and inspect high-risk seams or disputed findings yourself.
    Corrections go back to an executor. Accepted work is integrated and landed
    under the project's rules.
 7. **Write the journal** at every meaningful transition, and report to the user

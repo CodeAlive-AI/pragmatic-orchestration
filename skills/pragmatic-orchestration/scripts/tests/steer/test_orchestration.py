@@ -1138,11 +1138,11 @@ class OrchestrationTests(unittest.TestCase):
             SessionLease(self.reg, current, source).acquire()
 
     def test_unsupported_session_combinations_rejected(self):
-        for args in (("-a", "claude-code", "--persist-session", "task"),
+        for args in (("-a", "grok", "--persist-session", "task"),
                      ("-a", "codex", "--one-shot", "--persist-session", "task")):
             p = self.cli(*args)
             self.assertNotEqual(p.returncode, 0)
-            self.assertIn("require steerable Codex", p.stderr)
+            self.assertIn("require steerable Codex or Claude Code", p.stderr)
         self.assertFalse(self.rpc_calls())
 
     def test_detached_continue(self):
@@ -1303,6 +1303,205 @@ class OrchestrationTests(unittest.TestCase):
         data = json.loads(self.cli("status", rid, "--json").stdout)
         self.assertEqual(data["status"], "running")
         self.assertEqual(self.reg.load_meta(rid), before)
+
+    # --- Hot-swap on continuation, Claude durable sessions, quota, stall, board ---
+
+    def test_continue_explicit_model_and_effort_hotswap_codex(self):
+        started = self.cli("-a", "codex", "--persist-session", "INITIAL",
+                           env=dict(self.env, CODEX_MODEL="model-fast", CODEX_EFFORT="low"))
+        self.assertEqual(started.returncode, 0, started.stderr)
+        source = extract_run_id(started.stderr)
+        swapped = self.cli(
+            "-a", "codex", "--continue-run", source,
+            "--model", "model-strong", "--effort", "xhigh",
+            "--detach", "ESCALATE",
+        )
+        self.assertEqual(swapped.returncode, 0, swapped.stderr)
+        self.assertIn("continuation switches model model-fast -> model-strong", swapped.stderr)
+        self.assertIn("continuation switches effort low -> xhigh", swapped.stderr)
+        rid = swapped.stdout.strip()
+        waited = self.cli("wait", rid, "--timeout", "10", "--json")
+        self.assertEqual(waited.returncode, 0, waited.stderr)
+        wait_data = json.loads(waited.stdout)
+        self.assertEqual(wait_data["model"], "model-strong")
+        self.assertEqual(wait_data["effort"], "xhigh")
+        self.assertEqual(wait_data["switched_from"], {"model": "model-fast", "effort": "low"})
+        self.settle(rid)
+        # Subsequent continuation without explicit flags keeps the newly swapped model/effort.
+        third = self.cli("-a", "codex", "--continue-run", rid, "FOLLOWUP")
+        self.assertEqual(third.returncode, 0, third.stderr)
+        turns = [c["params"] for c in self.rpc_calls() if c["method"] == "turn/start"]
+        self.assertEqual(
+            [(t["model"], t["effort"]) for t in turns],
+            [("model-fast", "low"), ("model-strong", "xhigh"), ("model-strong", "xhigh")],
+        )
+        resumes = [c["params"] for c in self.rpc_calls() if c["method"] == "thread/resume"]
+        self.assertEqual([r["model"] for r in resumes], ["model-strong", "model-strong"])
+        st = self.cli("status", rid)
+        self.assertIn("switched_from=model:model-fast effort:low", st.stdout)
+
+    def test_claude_persist_continue_and_hotswap(self):
+        argv_log = self.root / "claude-argv.jsonl"
+        env = dict(self.env, PORCH_FAKE_ARGV_LOG=str(argv_log))
+        first = self.cli("-a", "claude-code", "--persist-session", "FIRST_CLAUDE", env=env)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        rid = extract_run_id(first.stderr)
+        meta1 = self.reg.load_meta(rid)
+        self.assertEqual(meta1["session_handle"]["backend"], "claude-code")
+        self.assertEqual(meta1["session_handle"]["thread_id"], "fake-claude-session")
+        second = self.cli(
+            "-a", "claude-code", "--continue-run", rid,
+            "--model", "claude-fable", "--effort", "xhigh",
+            "SECOND_CLAUDE", env=env,
+        )
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("continuation switches model", second.stderr)
+        rid2 = extract_run_id(second.stderr)
+        meta2 = self.reg.load_meta(rid2)
+        self.assertEqual(meta2["continued_from"], rid)
+        self.assertEqual(meta2["model"], "claude-fable")
+        self.assertEqual(meta2["effort"], "xhigh")
+        self.assertEqual(meta2["switched_from"]["model"], meta1["model"])
+        launches = [json.loads(line)["argv"] for line in argv_log.read_text().splitlines()]
+        self.assertEqual(len(launches), 2)
+        self.assertNotIn("--resume", launches[0])
+        self.assertIn("--resume", launches[1])
+        self.assertEqual(launches[1][launches[1].index("--resume") + 1], "fake-claude-session")
+        self.assertEqual(launches[1][launches[1].index("--model") + 1], "claude-fable")
+        self.assertEqual(launches[1][launches[1].index("--effort") + 1], "xhigh")
+
+    def test_classify_failure_signals_and_false_positive_guards(self):
+        from steer.classify import (
+            INPUT_REQUIRED,
+            PERMISSION_REQUIRED,
+            QUOTA_EXHAUSTED,
+            SUPERVISOR_DEAD,
+            classify_failure,
+        )
+
+        for msg in (
+            "usageLimitExceeded: You've hit your usage limit",
+            "JSON-RPC error: {'code': 429, 'message': 'RESOURCE_EXHAUSTED: quota exceeded'}",
+            "stop:rate_limit",
+            "HTTP 429 Too Many Requests",
+            "insufficient_quota on account",
+            "Your credit balance is too low to access the API",
+            "rate_limit_error: retry later",
+        ):
+            with self.subTest(msg=msg):
+                self.assertEqual(classify_failure(msg), QUOTA_EXHAUSTED)
+        self.assertEqual(classify_failure("permission_required: external_directory"), PERMISSION_REQUIRED)
+        self.assertEqual(classify_failure("input_required: question"), INPUT_REQUIRED)
+        self.assertEqual(classify_failure("supervisor_dead"), SUPERVISOR_DEAD)
+        for non_quota in (
+            "",
+            "turn_failed",
+            "codex exited 1",
+            "AssertionError: expected limit to be 10",
+            "SyntaxError: invalid syntax in quota_helper.py",
+        ):
+            with self.subTest(non_quota=non_quota):
+                self.assertIsNone(classify_failure(non_quota))
+
+    def test_quota_exhausted_surfaces_in_status_wait_and_wait_any(self):
+        for agent, env_key in (("codex", "PORCH_FAKE_CODEX_STEER_MODE"),
+                               ("claude-code", "PORCH_FAKE_CLAUDE_STEER_MODE")):
+            with self.subTest(agent=agent):
+                p = self.cli("-a", agent, "QUOTA_TEST", env=dict(self.env, **{env_key: "quota"}))
+                self.assertNotEqual(p.returncode, 0)
+                rid = extract_run_id(p.stderr)
+                meta = self.reg.load_meta(rid)
+                self.assertEqual(meta["status"], "failed")
+                self.assertEqual(meta["error_kind"], "quota_exhausted")
+                st_json = json.loads(self.cli("status", rid, "--json").stdout)
+                self.assertEqual(st_json["error_kind"], "quota_exhausted")
+                st_plain = self.cli("status", rid).stdout
+                self.assertIn("error_kind=quota_exhausted", st_plain)
+                self.assertIn("porch quota", st_plain)
+                wa = json.loads(self.cli("wait-any", rid, "--timeout", "1").stdout)
+                self.assertEqual(wa["ready"], [rid])
+                self.assertEqual(wa["quota_exhausted"], [rid])
+                self.assertEqual(wa["runs"][0]["error_kind"], "quota_exhausted")
+                wt = self.cli("wait", rid, "--json")
+                self.assertNotEqual(wt.returncode, 0)
+                self.assertEqual(json.loads(wt.stdout)["error_kind"], "quota_exhausted")
+
+    def test_wait_and_wait_any_stall_detection(self):
+        # Invalid --stall-seconds rejected cleanly.
+        for bad in ("0", "-1", "nan"):
+            p = self.cli("wait-any", "missing", "--stall-seconds", bad)
+            self.assertEqual(p.returncode, 2, p.stderr)
+
+        # Quiet active run wakes early with exit 125 without cancelling worker.
+        quiet = self.run_record(pid=os.getpid())
+        w = self.cli("wait", quiet, "--timeout", "5", "--stall-seconds", "0.25", "--json")
+        self.assertEqual(w.returncode, 125, w.stderr)
+        wdata = json.loads(w.stdout)
+        self.assertTrue(wdata["stalled"])
+        self.assertFalse(wdata["timed_out"])
+        self.assertEqual(self.reg.load_meta(quiet)["status"], "running")
+
+        wa = self.cli("wait-any", quiet, "--timeout", "5", "--stall-seconds", "0.25")
+        self.assertEqual(wa.returncode, 125, wa.stderr)
+        wadata = json.loads(wa.stdout)
+        self.assertEqual(wadata["stalled"], [quiet])
+        self.assertEqual(wadata["ready"], [])
+        self.assertFalse(wadata["timed_out"])
+
+        # Active worker emitting steady events resets quiet timer and finishes (exit 0).
+        steady = self.cli(
+            "-a", "codex", "--detach", "STEADY",
+            env=dict(self.env, PORCH_FAKE_CODEX_STEER_MODE="steady", PORCH_FAKE_STEER_SLOW="0.15"),
+        )
+        self.assertEqual(steady.returncode, 0, steady.stderr)
+        srid = steady.stdout.strip()
+        try:
+            res = self.cli("wait-any", srid, "--timeout", "10", "--stall-seconds", "0.8")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            sdata = json.loads(res.stdout)
+            self.assertEqual(sdata["ready"], [srid])
+            self.assertEqual(sdata["stalled"], [])
+            self.settle(srid)
+        finally:
+            if self.reg.load_meta(srid)["status"] not in ("completed", "failed", "cancelled"):
+                self.cli("cancel", srid)
+
+    def test_delegate_board_groups_sessions_and_is_read_only(self):
+        env_a = dict(self.env, PORCH_LAUNCHER="claude", CLAUDE_CODE_SESSION_ID="board-sess-a")
+        env_b = dict(self.env, PORCH_LAUNCHER="codex", CODEX_THREAD_ID="board-sess-b")
+        meta_a = launcher_metadata(env_a)
+        meta_b = launcher_metadata(env_b)
+        active = self.run_record("running", pid=os.getpid(), **meta_a)
+        quota = self.run_record("failed", error="HTTP 429 Too Many Requests", error_kind="quota_exhausted", **meta_a)
+        done = self.run_record("completed", continued_from=active,
+                               switched_from={"model": "fast", "effort": "low"}, **meta_b)
+        atomic_write_text(self.reg.run_path(done) / "final.txt", "DONE")
+        self.cli("wait", done)
+        meta_before = (self.reg.run_path(active) / "meta.json").read_bytes()
+
+        all_json = self.cli("board", "--all", "--json")
+        self.assertEqual(all_json.returncode, 0, all_json.stderr)
+        board = json.loads(all_json.stdout)
+        self.assertEqual(board["total"], 3)
+        self.assertEqual(len(board["groups"]), 2)
+        by_id = {r["run_id"]: r for g in board["groups"] for r in g["runs"]}
+        self.assertEqual(by_id[quota]["display_status"], "quota_exhausted")
+        self.assertTrue(by_id[done]["delivered"])
+        self.assertEqual(by_id[done]["switched_from"], {"model": "fast", "effort": "low"})
+
+        mine_json = self.cli("board", "--all", "--mine", "--json", env=env_a)
+        self.assertEqual(mine_json.returncode, 0, mine_json.stderr)
+        mine_board = json.loads(mine_json.stdout)
+        self.assertEqual(mine_board["total"], 2)
+        self.assertEqual({r["run_id"] for g in mine_board["groups"] for r in g["runs"]}, {active, quota})
+
+        plain = self.cli("board", "--all")
+        self.assertEqual(plain.returncode, 0, plain.stderr)
+        self.assertIn("PORCH BOARD", plain.stdout)
+        self.assertIn("quota_exhausted", plain.stdout)
+        self.assertIn("delivered", plain.stdout)
+        self.assertIn("swapped fast/low", plain.stdout)
+        self.assertEqual((self.reg.run_path(active) / "meta.json").read_bytes(), meta_before)
 
 
 if __name__ == "__main__":

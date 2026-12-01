@@ -15,8 +15,15 @@ export const runSchema = z.object({
   finished_at: optionalText,
   exit_code: z.number().nullish(),
   error: optionalText,
+  error_kind: optionalText,
   unreadable: optionalText,
   continued_from: optionalText,
+  switched_from: z
+    .object({
+      model: optionalText,
+      effort: optionalText,
+    })
+    .nullish(),
   launcher: optionalText,
   launcher_source: optionalText,
   launcher_instance: optionalText,
@@ -27,6 +34,29 @@ export const runsSchema = z.object({
   runs: z.array(runSchema),
   total: z.number(),
   registry: z.string(),
+});
+export const timelineMarkerSchema = z.object({
+  steers: z.array(
+    z.object({
+      client_id: z.string(),
+      status: z.string(),
+      delivery_class: z.string(),
+      ts: z.string(),
+    }),
+  ),
+  deliveries: z.array(
+    z.object({
+      ts: z.string(),
+      via: z.string(),
+      format: z.string(),
+    }),
+  ),
+  active_tools_count: z.number().int().nonnegative(),
+  idle_seconds: z.number().nullish(),
+  last_event_at: optionalText,
+});
+export const timelineSchema = z.object({
+  markers: z.record(z.string(), timelineMarkerSchema),
 });
 export const eventSchema = z.object({
   id: z.string(),
@@ -55,6 +85,8 @@ export type Run = z.infer<typeof runSchema>;
 export type OutputEvent = z.infer<typeof eventSchema>;
 export type EventPage = z.infer<typeof pageSchema>;
 export type FinalAnswer = z.infer<typeof finalSchema>;
+export type RunTimelineMarkers = z.infer<typeof timelineMarkerSchema>;
+export type TimelineSnapshot = z.infer<typeof timelineSchema>;
 
 function headers() {
   const token = new URLSearchParams(location.hash.slice(1)).get("token");

@@ -1,8 +1,10 @@
-"""Opt-in Codex conversation continuation, serialized across linked runs.
+"""Opt-in durable conversation continuation, serialized across linked runs.
 
+Supports steerable Codex (`thread/resume`) and Claude Code (`--resume`).
 A failed/uncertain turn is never replayed. Explicit recovery sends a new prompt
 after cleanup. The handle and latest-run claim are written before contacting the
-provider, so even a failed resume leaves an inspectable, recoverable claimant.
+provider (or as soon as an asynchronous backend emits its session id), so even a
+failed resume leaves an inspectable, recoverable claimant.
 """
 from __future__ import annotations
 
@@ -15,9 +17,12 @@ from typing import Any, Dict, List, Optional
 from .registry import Registry, RegistryError, TERMINAL_STATUSES
 from .util import atomic_write_json, read_json, open_lock_fd, lock_exclusive
 
-# What a continuation takes from its source run instead of the profile or the
-# environment: the native thread was built with these and resumes only with
-# them, so a launch-time default for a new run has nothing to change here.
+# Backends that persist native conversations and support `--continue-run`.
+DURABLE_BACKENDS = frozenset({"codex-cli", "claude-code"})
+
+# What a continuation inherits from its source run by default instead of the
+# profile or shell environment: explicit CLI `--model` / `--effort` overrides
+# may hot-swap these on continuation while keeping the native conversation.
 INHERITED_FIELDS = ("model", "effort")
 
 
@@ -53,8 +58,12 @@ def check_source(registry: Registry, source: str, *, recover_session: bool) -> D
                             f"(exit {previous.get('exit_code')}), previous outcome may be unknown; inspect task effects, "
                             "then add --recover-session with a new remaining-work instruction")
     handle = previous.get("session_handle")
-    if not isinstance(handle, dict) or handle.get("backend") != "codex-cli" or not handle.get("thread_id"):
-        raise RegistryError("run has no durable Codex session; start with --persist-session")
+    if (
+        not isinstance(handle, dict)
+        or handle.get("backend") not in DURABLE_BACKENDS
+        or not handle.get("thread_id")
+    ):
+        raise RegistryError("run has no durable session; start with --persist-session")
     anchor = handle.get("anchor_run_id")
     if not isinstance(anchor, str) or not anchor:
         raise RegistryError("invalid session anchor")
@@ -73,8 +82,14 @@ def check_latest(registry: Registry, source: str, anchor: str) -> None:
         raise RegistryError(_not_latest(registry, source, latest))
 
 
-def check_identity(previous: Dict[str, Any], current: Dict[str, Any]) -> None:
-    """Fields a continuation cannot inherit: each names both values and the fix."""
+def check_identity(
+    previous: Dict[str, Any],
+    current: Dict[str, Any],
+    *,
+    allow_model_swap: bool = False,
+    allow_effort_swap: bool = False,
+) -> None:
+    """Fields a continuation cannot change implicitly: each names both values and the fix."""
     src = previous.get("run_id") or "the source"
     if previous.get("agent_id") != current.get("agent_id"):
         raise RegistryError(f"continue requires unchanged agent_id: {src} ran -a {previous.get('agent_id')}, "
@@ -83,25 +98,40 @@ def check_identity(previous: Dict[str, Any], current: Dict[str, Any]) -> None:
         raise RegistryError(f"continue requires unchanged backend: {src} ran {previous.get('backend')}, profile "
                             f"{current.get('agent_id')} now resolves {current.get('backend')}; restore the profile "
                             "or start a new run with --persist-session")
-    for field in INHERITED_FIELDS:
-        if previous.get(field) != current.get(field):
+    for field, allowed in (("model", allow_model_swap), ("effort", allow_effort_swap)):
+        if not allowed and previous.get(field) != current.get(field):
             raise RegistryError(f"continue requires unchanged {field}: {src} ran {previous.get(field)!r}, "
                                 f"this run has {current.get(field)!r}")
     if previous.get("backend_binary") != current.get("backend_binary"):
+        from backend_contract import BIN_ENV
+
         old = previous.get("backend_binary")
+        env_var = BIN_ENV.get(str(previous.get("backend") or ""), "PORCH_BIN_CODEX")
         raise RegistryError(f"continue requires unchanged backend_binary: {src} ran {old}, this launch resolves "
-                            f"{current.get('backend_binary')}; set PORCH_BIN_CODEX={old}")
+                            f"{current.get('backend_binary')}; set {env_var}={old}")
     if Path(previous["cwd"]).resolve() != Path(current["cwd"]).resolve():
         raise RegistryError(f"continue requires the original working directory: {src} ran in {previous['cwd']}, "
                             f"this launch is in {current['cwd']}; run from {previous['cwd']}")
 
 
-def plan_continuation(registry: Registry, source: str, *, agent_id: str, cwd: str,
-                      recover_session: bool = False, notices: Optional[List[str]] = None) -> Dict[str, str]:
+def plan_continuation(
+    registry: Registry,
+    source: str,
+    *,
+    agent_id: str,
+    cwd: str,
+    recover_session: bool = False,
+    model_override: str = "",
+    effort_override: str = "",
+    notices: Optional[List[str]] = None,
+) -> Dict[str, str]:
     """Every check a continuation allows without the backend, before any run exists.
 
-    Returns the inherited model and effort. A refusal raises RegistryError with
-    one actionable line. SessionLease repeats the checks under the session lock.
+    Returns the effective model and effort (plus the source values). By default
+    model and effort are inherited from the source run; explicit CLI overrides
+    (--model / --effort) hot-swap them on continuation. A refusal raises
+    RegistryError with one actionable line. SessionLease repeats the checks
+    under the session lock.
     """
     from .config_loader import agent_settings
     from backend_contract import EFFORT_ENV, MODEL_ENV
@@ -110,11 +140,35 @@ def plan_continuation(registry: Registry, source: str, *, agent_id: str, cwd: st
     effort = _agent.get("effort") or ""
     previous = check_source(registry, source, recover_session=recover_session)
     inherited = {field: str(previous.get(field) or "") for field in INHERITED_FIELDS}
-    check_identity(previous, {"agent_id": agent_id, "backend": backend, "backend_binary": binary,
-                              "cwd": cwd, **inherited})
+    resolved = {
+        "model": model_override or inherited["model"],
+        "effort": effort_override or inherited["effort"],
+    }
+    check_identity(
+        previous,
+        {
+            "agent_id": agent_id,
+            "backend": backend,
+            "backend_binary": binary,
+            "cwd": cwd,
+            **resolved,
+        },
+        allow_model_swap=bool(model_override),
+        allow_effort_swap=bool(effort_override),
+    )
     check_latest(registry, source, previous["session_handle"]["anchor_run_id"])
     if notices is not None:
-        for field, launch, env_map in (("model", model, MODEL_ENV), ("effort", effort, EFFORT_ENV)):
+        for field, launch, override, env_map in (
+            ("model", model, model_override, MODEL_ENV),
+            ("effort", effort, effort_override, EFFORT_ENV),
+        ):
+            if override:
+                if override != inherited[field]:
+                    notices.append(
+                        f"porch: continuation switches {field} "
+                        f"{inherited[field] or '(none)'} -> {override}"
+                    )
+                continue
             if launch == inherited[field]:
                 continue
             env = env_map.get(backend, "")
@@ -122,15 +176,31 @@ def plan_continuation(registry: Registry, source: str, *, agent_id: str, cwd: st
                       else f"profile {agent_id} {field} {launch or '(none)'}")
             notices.append(f"porch: continuation keeps the source run's {field} {inherited[field] or '(none)'}; "
                            f"{origin} applies to new runs only")
-    return inherited
+    return {
+        "model": resolved["model"],
+        "effort": resolved["effort"],
+        "source_model": inherited["model"],
+        "source_effort": inherited["effort"],
+    }
 
 
 class SessionLease:
-    def __init__(self, registry: Registry, run_id: str, source: str = "", *, recover_session: bool = False):
+    def __init__(
+        self,
+        registry: Registry,
+        run_id: str,
+        source: str = "",
+        *,
+        recover_session: bool = False,
+        allow_model_swap: bool = False,
+        allow_effort_swap: bool = False,
+    ):
         self.registry = registry
         self.run_id = run_id
         self.source = source
         self.recover_session = recover_session
+        self.allow_model_swap = allow_model_swap
+        self.allow_effort_swap = allow_effort_swap
         self.handle: Dict[str, Any] = {}
         self._fd = None
 
@@ -138,12 +208,18 @@ class SessionLease:
         if self.recover_session and not self.source:
             raise RegistryError("--recover-session requires --continue-run")
         current = self.registry.load_meta(self.run_id)
+        backend = str(current.get("backend") or "codex-cli")
         anchor = self.run_id
         if self.source:
             previous = check_source(self.registry, self.source, recover_session=self.recover_session)
             self.handle = dict(previous["session_handle"])
             anchor = self.handle["anchor_run_id"]
-            check_identity(previous, current)
+            check_identity(
+                previous,
+                current,
+                allow_model_swap=self.allow_model_swap,
+                allow_effort_swap=self.allow_effort_swap,
+            )
         anchor_dir = self.registry.run_path(anchor)
         lock_path = anchor_dir / "control" / "session.lock"
         self._fd = open_lock_fd(lock_path)
@@ -152,7 +228,7 @@ class SessionLease:
             state_path = anchor_dir / "session.json"
             if self.source:
                 check_latest(self.registry, self.source, anchor)
-            self.handle.update(backend="codex-cli", anchor_run_id=anchor)
+            self.handle.update(backend=backend, anchor_run_id=anchor)
             if self.source:
                 # Save before claiming: a crash or native resume failure must not
                 # strand the latest claimant without its existing thread handle.
@@ -180,13 +256,23 @@ def main(argv: Optional[list] = None) -> int:
     pre.add_argument("--continue-run", required=True)
     pre.add_argument("--cwd", default=os.getcwd())
     pre.add_argument("--recover-session", action="store_true")
+    pre.add_argument("--model-override", default="")
+    pre.add_argument("--effort-override", default="")
     pre.add_argument("--registry-root", default="")
     args = p.parse_args(argv)
     registry = Registry(Path(args.registry_root) if args.registry_root else None)
     notices: List[str] = []
     try:
-        plan_continuation(registry, args.continue_run, agent_id=args.agent_id, cwd=args.cwd,
-                          recover_session=args.recover_session, notices=notices)
+        plan_continuation(
+            registry,
+            args.continue_run,
+            agent_id=args.agent_id,
+            cwd=args.cwd,
+            recover_session=args.recover_session,
+            model_override=args.model_override,
+            effort_override=args.effort_override,
+            notices=notices,
+        )
     except (RegistryError, KeyError, ValueError, OSError) as e:
         message = e.args[0] if isinstance(e, KeyError) and e.args else str(e)
         sys.stderr.write(f"Error: cannot continue {args.continue_run}: {message}\n")

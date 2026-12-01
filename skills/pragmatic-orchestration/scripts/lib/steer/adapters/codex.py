@@ -151,9 +151,25 @@ class CodexAdapter(BackendAdapter):
                     self._exit_code = 130
                 # else: interrupt path continues with a new turn
             elif status == "failed":
+                turn_err = turn.get("error")
+                if not self._error and turn_err:
+                    if isinstance(turn_err, dict):
+                        msg_part = str(turn_err.get("message") or "").strip()
+                        info = turn_err.get("codexErrorInfo")
+                        info_part = (
+                            json.dumps(info, ensure_ascii=False)
+                            if isinstance(info, (dict, list))
+                            else str(info or "").strip()
+                        )
+                        combined = ": ".join(p for p in (info_part, msg_part) if p)
+                        self._error = combined or json.dumps(turn_err, ensure_ascii=False)
+                    else:
+                        self._error = str(turn_err)
                 self._done = True
                 self._exit_code = 1
-                self._events.put(AdapterEvent(kind="error", data="turn_failed", raw=msg))
+                self._events.put(
+                    AdapterEvent(kind="error", data=self._error or "turn_failed", raw=msg)
+                )
             return
         if method in ("item/completed", "item/agentMessage/delta", "item/agentMessage/completed"):
             item = params.get("item") or params

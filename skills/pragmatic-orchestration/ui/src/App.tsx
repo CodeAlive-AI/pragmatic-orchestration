@@ -12,8 +12,9 @@ import {
 } from "./presentation";
 import { RunDetail } from "./RunDetail";
 import { RunStatus } from "./RunStatus";
+import { TimelineView } from "./TimelineView";
 import { readTheme, saveTheme, type Theme } from "./theme";
-import { useRuns } from "./use-observer";
+import { useRuns, useTimelineMarkers } from "./use-observer";
 
 const filters: [RunFilter, string][] = [
   ["all", "All"],
@@ -36,6 +37,7 @@ export function App() {
   const [executor, setExecutor] = useState("");
   const [selected, setSelected] = useState(launch.run);
   const [pendingRun, setPendingRun] = useState(launch.run);
+  const [view, setView] = useState<"detail" | "timeline">("detail");
   const [theme, setTheme] = useState<Theme>(readTheme);
   const runs = snapshot?.runs || [];
   const facets = useMemo(() => {
@@ -75,6 +77,8 @@ export function App() {
     () => scopedRuns.filter((run) => matchesFilter(run, filter)),
     [scopedRuns, filter],
   );
+  const visibleIds = useMemo(() => visible.map((item) => item.run_id), [visible]);
+  const timelineMarkers = useTimelineMarkers(visibleIds, view === "timeline");
   useEffect(() => {
     if (!snapshot) return;
     if (pendingRun) {
@@ -99,6 +103,22 @@ export function App() {
           <span className="workspace-label">/ Runs</span>
         </div>
         <div className="topbar-controls">
+          <fieldset className="view-switch" aria-label="View mode">
+            <button
+              type="button"
+              aria-pressed={view === "detail"}
+              onClick={() => setView("detail")}
+            >
+              Detail
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "timeline"}
+              onClick={() => setView("timeline")}
+            >
+              Timeline
+            </button>
+          </fieldset>
           <label className="sr-only" htmlFor="theme">
             Theme
           </label>
@@ -246,6 +266,7 @@ export function App() {
                     onClick={() => {
                       setPendingRun("");
                       setSelected(run.run_id);
+                      setView("detail");
                     }}
                   >
                     <div className="row-top">
@@ -292,7 +313,18 @@ export function App() {
             )}
           </footer>
         </aside>
-        {run ? (
+        {view === "timeline" ? (
+          <TimelineView
+            runs={visible}
+            markers={timelineMarkers}
+            selectedId={selected}
+            onSelect={(runId) => {
+              setPendingRun("");
+              setSelected(runId);
+              setView("detail");
+            }}
+          />
+        ) : run ? (
           <RunDetail key={run.run_id} run={run} />
         ) : (
           <main className="empty-main">

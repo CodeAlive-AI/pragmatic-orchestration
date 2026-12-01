@@ -11,12 +11,13 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Set
 
 from .adapters import make_adapter
+from .classify import classify_failure
 from .config_loader import agent_settings
 from .delivery import record_delivery
 from .launcher import BACKEND_LAUNCHERS, launcher_metadata
 from .mailbox import Mailbox, MailboxError
 from .registry import Registry, RegistryError, TERMINAL_STATUSES
-from .session import SessionLease, plan_continuation
+from .session import DURABLE_BACKENDS, SessionLease, plan_continuation
 from .tally import STREAM_KINDS, StreamTally
 from .util import (
     DIR_MODE,
@@ -117,11 +118,15 @@ class Supervisor:
         persist_session: bool = False,
         continue_run: str = "",
         recover_session: bool = False,
+        model_override: str = "",
+        effort_override: str = "",
         run_name: str = "",
     ):
         self.persist_session = persist_session or bool(continue_run)
         self.continue_run = continue_run
         self.recover_session = recover_session
+        self.model_override = model_override
+        self.effort_override = effort_override
         self._session_lease = None
         self.run_id_file = run_id_file
         self.agent_id = agent_id
@@ -159,18 +164,37 @@ class Supervisor:
             raise RegistryError("--recover-session requires --continue-run")
         agent, backend, model, binary = agent_settings(self.agent_id)
         effort = agent.get("effort") or ""
-        if self.persist_session and backend != "codex-cli":
-            raise RegistryError("durable sessions currently require the Codex backend")
+        if self.persist_session and backend not in DURABLE_BACKENDS:
+            raise RegistryError("durable sessions currently require steerable Codex or Claude Code")
+        switched_from: Optional[Dict[str, str]] = None
         if self.continue_run:
             # Refuse before create_run, so an impossible continuation leaves no
-            # run behind; the session resumes only with the source's model/effort.
+            # run behind; by default model/effort inherit from the source run,
+            # while explicit CLI --model/--effort overrides hot-swap in place.
             try:
-                inherited = plan_continuation(self.registry, self.continue_run, agent_id=self.agent_id,
-                                              cwd=self.cwd, recover_session=self.recover_session)
+                planned = plan_continuation(
+                    self.registry,
+                    self.continue_run,
+                    agent_id=self.agent_id,
+                    cwd=self.cwd,
+                    recover_session=self.recover_session,
+                    model_override=self.model_override,
+                    effort_override=self.effort_override,
+                )
             except RegistryError as e:
                 sys.stderr.write(f"Error: cannot continue {self.continue_run}: {e}\n")
                 return e.exit_code
-            model, effort = inherited["model"], inherited["effort"]
+            model, effort = planned["model"], planned["effort"]
+            if model != planned["source_model"] or effort != planned["source_effort"]:
+                switched_from = {
+                    "model": planned["source_model"],
+                    "effort": planned["source_effort"],
+                }
+        else:
+            if self.model_override:
+                model = self.model_override
+            if self.effort_override:
+                effort = self.effort_override
 
         # Resolve protocol artifacts dir before create_run so meta is honest.
         # Never use project cwd when archival is disabled / path is empty/".".
@@ -195,7 +219,8 @@ class Supervisor:
                    **launcher_metadata(os.environ),
                    **fleet_metadata,
                    "persist_session": self.persist_session, "continued_from": self.continue_run or None,
-                   "recover_session": self.recover_session},
+                   "recover_session": self.recover_session,
+                   **({"switched_from": switched_from} if switched_from else {})},
             run_name=self.run_name,
         )
         self._registry_meta = self.registry.load_meta(self.run_id)
@@ -280,8 +305,14 @@ class Supervisor:
                 **adapter_options,
             )
             if self.persist_session:
-                self._session_lease = SessionLease(self.registry, self.run_id, self.continue_run,
-                                                   recover_session=self.recover_session)
+                self._session_lease = SessionLease(
+                    self.registry,
+                    self.run_id,
+                    self.continue_run,
+                    recover_session=self.recover_session,
+                    allow_model_swap=bool(self.model_override),
+                    allow_effort_swap=bool(self.effort_override),
+                )
                 self._session_lease.acquire()
                 self._registry_meta = self.registry.load_meta(self.run_id)
                 self.adapter.persist_session = True
@@ -289,6 +320,7 @@ class Supervisor:
 
                 def save_handle(thread_id):
                     handle = dict(self._session_lease.handle, thread_id=thread_id)
+                    self._session_lease.handle = handle
                     if not self._update_registry_meta(session_handle=handle, continued_from=self.continue_run or None):
                         raise RegistryError("cannot persist session handle; no task sent")
 
@@ -838,9 +870,24 @@ class Supervisor:
 
     def _record_native_session_id(self) -> None:
         native_id = getattr(self.adapter, "session_id", None)
-        if (isinstance(native_id, str) and native_id
-                and native_id != self._registry_meta.get("native_session_id")):
-            self._update_registry_meta(native_session_id=native_id)
+        if not (isinstance(native_id, str) and native_id):
+            return
+        updates: Dict[str, Any] = {}
+        if native_id != self._registry_meta.get("native_session_id"):
+            updates["native_session_id"] = native_id
+        # Backends whose native session id arrives asynchronously after start()
+        # (such as Claude Code on system:init) persist their session handle here
+        # on the supervisor thread rather than from a background reader thread.
+        if (
+            self.persist_session
+            and self._session_lease is not None
+            and self._session_lease.handle.get("thread_id") != native_id
+        ):
+            handle = dict(self._session_lease.handle, thread_id=native_id)
+            self._session_lease.handle = handle
+            updates["session_handle"] = handle
+        if updates:
+            self._update_registry_meta(**updates)
 
     def _finalize(
         self,
@@ -925,13 +972,16 @@ class Supervisor:
                                 )
                         except Exception as e:
                             self._registry_notice("mailbox_finalize_failed", str(e))
-                    if not self._update_registry_meta(
-                        status=status,
-                        exit_code=exit_code,
-                        error=error or None,
-                        finished_at=utc_now_iso(),
-                        recover=False,
-                    ):
+                    error_kind = classify_failure(error) if status == "failed" else None
+                    meta_fields: Dict[str, Any] = {
+                        "status": status,
+                        "exit_code": exit_code,
+                        "error": error or None,
+                        "finished_at": utc_now_iso(),
+                    }
+                    if error_kind:
+                        meta_fields["error_kind"] = error_kind
+                    if not self._update_registry_meta(recover=False, **meta_fields):
                         registry_ok = False
                     if not self._update_registry_state(status=status, active_turn=None,
                                                        active_tools={}, recover=False):
@@ -1245,6 +1295,8 @@ def main(argv: Optional[list] = None) -> int:
     p.add_argument("--persist-session", action="store_true")
     p.add_argument("--continue-run", default="")
     p.add_argument("--recover-session", action="store_true")
+    p.add_argument("--model-override", default="")
+    p.add_argument("--effort-override", default="")
     p.add_argument("--task-file", required=True)
     p.add_argument("--cwd", default=os.getcwd())
     # Empty string is allowed: supervisor relocates protocol artifacts under the
@@ -1297,6 +1349,8 @@ def main(argv: Optional[list] = None) -> int:
         persist_session=args.persist_session,
         continue_run=args.continue_run,
         recover_session=args.recover_session,
+        model_override=args.model_override,
+        effort_override=args.effort_override,
         run_name=args.run_name,
     )
     return sup.run()

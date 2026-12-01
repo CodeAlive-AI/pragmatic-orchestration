@@ -345,6 +345,8 @@ class AcpTurnAdapter(BackendAdapter):
                 self._in_flight.pop(rid, None)
                 self._prompt_result.setdefault(rid, {})
                 self._resolution_order.append(rid)
+                if not self._error:
+                    self._error = str(e)
             self._events.put(AdapterEvent(kind="error", data=f"prompt {client_id}: {e}",
                                           raw={"promptId": client_id}))
             self._emit_steer_ack(client_id, status="failed", evidence="prompt_request_error",
@@ -399,6 +401,8 @@ class AcpTurnAdapter(BackendAdapter):
                 exit_code, data = 130, "cancelled"
             else:
                 exit_code, data = 1, f"stop:{last_stop or 'missing'}"
+                if not self._error:
+                    self._error = data
             if awaiting is None:
                 self._awaiting_background = False
                 self._done = True

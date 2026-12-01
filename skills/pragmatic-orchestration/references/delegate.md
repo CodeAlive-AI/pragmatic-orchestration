@@ -36,14 +36,19 @@ follow-ups, delivery states, backend differences, exits, recovery. Read
 Before launch, inspect relevant code and record repository status. Give the
 worker the user's overall goal, relevant situation, and how this assignment
 contributes. Then specify the exact working root, bounded deliverable, scope and
-non-goals, compatibility constraints, acceptance criteria, and required checks.
-File hints are not the entire investigation scope. Explain task-specific
-pitfalls. State requirements and acceptance criteria, not a design: prescribe a
-design or step only where it is a fixed constraint, prevents a concrete mistake,
-or you verified it by test, reproduction or code reading. Label anything else a
-suggestion the worker may replace when evidence shows it fails a requirement.
-Assess the capability gap and apply the
-[additional protocol](#delegating-to-a-less-capable-model) when required.
+non-goals, compatibility constraints, acceptance criteria, required checks, and
+concrete **stop / handback triggers** (observable conditions under which the
+worker must pause and return to the parent for re-planning rather than guessing
+or improvising — for example, an assumption about callers/schema turns out
+false, a check would require changing a shared contract or mocking the seam
+under test, or the local check loop is broken). File hints are not the entire
+investigation scope. Explain task-specific pitfalls. State requirements and
+acceptance criteria, not a design: prescribe a design or step only where it is a
+fixed constraint, prevents a concrete mistake, or you verified it by test,
+reproduction or code reading. Label anything else a suggestion the worker may
+replace when evidence shows it fails a requirement. Assess the capability gap
+and apply the [additional protocol](#delegating-to-a-less-capable-model) when
+required.
 
 State whether the deliverable is an assessment or an implementation. Authorized
 work continues to completion within scope; unresolved dependencies or necessary
@@ -72,6 +77,9 @@ disconnects, in every disconnect scenario listed under Verification.
 Scope: src/transport/sse.* and its tests. Not in scope: cursor behavior (another
 worker owns it), the public API, dependency changes.
 Invariants: public API unchanged; no new background threads.
+Stop / handback triggers: stop and report before editing if closing the stream
+requires changing the shared transport interface, or if the transport seam test
+cannot run locally in under 60 seconds.
 Suggestion (unverified, replace if it fails a requirement): close the stream
 from the write loop.
 Verification: integration test at the real transport seam for (1) disconnect
@@ -176,8 +184,9 @@ Choose the interface for the evidence needed; these are alternatives.
 | Substantive progress | `events RUN_ID --max-events 50`; save `next_cursor` and pass it as `--cursor` next time |
 | Delivery state after a steer | Query `status RUN_ID --json` once and inspect that message's lifecycle/error |
 | Lifecycle/liveness stream | `watch RUN_ID`; it does not show active tools, file changes, or task progress |
-| Completion or bounded waiting | `wait RUN_ID --timeout N --json`; use `wait` for the complete final answer |
-| Several workers | Read [group waiting](delegate-runtime.md#bounded-and-group-waiting), then use `wait-any` |
+| Completion or bounded waiting | `wait RUN_ID --timeout N [--stall-seconds S] --json`; use `wait` for the complete final answer |
+| Several workers | Read [group waiting](delegate-runtime.md#bounded-and-group-waiting), then use `wait-any [--stall-seconds S]` |
+| Terminal overview (headless/SSH) | `board [--all] [--mine] [--watch]` — read-only session wave view |
 
 Parse `--json` from stdout only; do not merge stderr (`2>&1`): progress lines and
 warnings go to stderr.
@@ -233,10 +242,15 @@ tool yields a session/cell handle, resume it with its native wait tool (at most
 [harness waiting details](delegate-runtime.md#keeping-the-parent-active) for
 nested handles or groups. Other harnesses use their equivalent.
 
-Exit 124 means the observation expired while work continues; inspect progress and
-wait again, without restarting or cancelling. On completion, collect the full
-answer and inspect failures too. On observation errors, reconcile the run before
-replacing it ([exit codes](delegate-runtime.md#wait-and-watch-exits)).
+Exit 124 means the observation expired while work continues; exit 125
+(`--stall-seconds`) means an active worker emitted no new events or state
+changes for that window — neither cancels or restarts any worker. Inspect
+progress and wait again, steer, or cancel as warranted. On completion, collect
+the full answer and inspect failures too (including `error_kind: "quota_exhausted"`,
+which signals a subscription/API limit rather than a transient crash — check
+`porch quota` or route to another model instead of blind retry). On observation
+errors, reconcile the run before replacing it
+([exit codes](delegate-runtime.md#wait-and-watch-exits)).
 
 ## Changing approach and preserving work
 
@@ -249,12 +263,16 @@ with `delegate cancel RUN_ID`. Before an overlapping replacement writes, confirm
 the old writer has stopped and inspect its changes. Keep user model and workspace
 restrictions.
 
-Use `steer` for an active run. For a successfully completed durable Codex run,
-read [Codex follow-ups](delegate-runtime.md#durable-codex-follow-ups) and continue
-the latest run with `--continue-run`. After failure/cancellation, inspect effects
-and backend cleanup, then add `--recover-session` for the latest durable Codex run.
-When continuation is unavailable, start a new worker only for remaining work when justified. An explicitly chosen
-one-shot run cannot accept steering; do not cancel it merely to change modes.
+Use `steer` for an active run. For a successfully completed durable Codex or
+Claude Code run (`--persist-session`), read
+[durable follow-ups](delegate-runtime.md#durable-codex-follow-ups) and continue
+the latest run with `--continue-run` (pass explicit `--model` and/or `--effort`
+to hot-swap on escalation while preserving the conversation). After
+failure/cancellation, inspect effects and backend cleanup, then add
+`--recover-session` for the latest durable run. When continuation is
+unavailable, start a new worker only for remaining work when justified. An
+explicitly chosen one-shot run cannot accept steering; do not cancel it merely
+to change modes.
 
 ## Result review and acceptance
 

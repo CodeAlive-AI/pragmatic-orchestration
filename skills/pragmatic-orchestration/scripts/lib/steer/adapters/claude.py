@@ -74,6 +74,9 @@ class ClaudeAdapter(BackendAdapter):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        self.persist_session = False
+        self.resume_thread_id = ""
+        self.on_session_ready = None
         self.proc: Optional[subprocess.Popen] = None
         self._events: "queue.Queue[AdapterEvent]" = queue.Queue()
         self._stdin_lock = threading.Lock()
@@ -110,6 +113,8 @@ class ClaudeAdapter(BackendAdapter):
         ]
         if self.effort:
             cmd += ["--effort", self.effort]
+        if self.resume_thread_id:
+            cmd += ["--resume", self.resume_thread_id]
         cmd += [
             "--output-format",
             "stream-json",
@@ -371,7 +376,13 @@ class ClaudeAdapter(BackendAdapter):
         self._done = True
         if is_error:
             self._exit_code = 1
-            self._error = str(obj.get("error") or result or "result_error")
+            errors_list = obj.get("errors")
+            errors_text = (
+                "; ".join(str(x) for x in errors_list if x)
+                if isinstance(errors_list, list)
+                else ""
+            )
+            self._error = str(obj.get("error") or result or errors_text or "result_error")
             self._events.put(AdapterEvent(kind="error", data=self._error, raw=obj))
         else:
             self._exit_code = 0

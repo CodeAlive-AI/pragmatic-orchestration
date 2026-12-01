@@ -11,7 +11,7 @@ In field use, frontier models such as Astra and Fable cover roughly 2–10× mor
 The repo ships five skills in the Agent Skills layout: `pragmatic-orchestration`, `coordinator-mode`, `stale-data-cleanup`, `architecture-consilium` and `remote-agents`. `porch` provides five modes:
 
 - **review** — independent opinions or multi-depth code review from several model families at once (read-only).
-- **delegate** — hand a task to one exact agent: steerable by default, detachable, with `wait` / `watch` / `events` / `list` to supervise long-running work (full-access runtime).
+- **delegate** — hand a task to one exact agent: steerable by default, detachable, with `wait` / `wait-any --stall-seconds` / `watch` / `events` / `list` / `board` to supervise long-running work, durable Codex & Claude Code continuation with `--model`/`--effort` hot-swap, and normalized `quota_exhausted` failure classification (full-access runtime).
 - **sessions** — search and navigate local coding-agent session histories. Its
   format research draws on [Agent Sessions](https://github.com/jazzyalex/agent-sessions);
   see the [supported formats and evidence](skills/pragmatic-orchestration/references/session-compatibility.md).
@@ -28,8 +28,11 @@ Full documentation: [skills/pragmatic-orchestration/README.md](skills/pragmatic-
 
 For an optional live view of existing delegates, see [Porch UI](skills/pragmatic-orchestration/ui/README.md).
 After its one-time build, `porch ui --desktop` opens an Electron window with run
-discovery, filters, streaming output, and saved final answers. Closing it leaves
-agents running. `porch ui` instead prints a local URL without opening a browser.
+discovery, filters, streaming output, a read-only session **Timeline** view
+(parallel waves with steer/delivery markers), and saved final answers. Closing
+it leaves agents running. `porch ui` instead prints a local URL without opening
+a browser, and `porch delegate board [--all] [--watch]` gives a lightweight
+terminal overview over SSH.
 
 ## Recommended combinations
 
@@ -50,7 +53,8 @@ For planning, use Astra medium+ or Fable, guided by the `code-that-fits-in-your-
 - **Judgment, not prohibitions.** Delegation is the default because of cost and focus. Nothing is forbidden: the coordinator steps in itself when that is plainly better for the project.
 - **A journal.** Goal, decisions, verification plan, workers and the next action live in one Markdown file outside the project, or inside the plan file when you ask for that.
 - **Compaction-proof.** After every context compaction the coordinator rereads the skill and the journal. An optional hook puts the reminder back automatically.
-- **Verification by design.** The coordinator decides which scenarios are checked, at which level (unit, integration, contract, end-to-end) and what counts as evidence. Executors write and run the tests.
+- **Verification by design.** The coordinator checks that a fast, deterministic feedback loop exists before scaling out, decides which scenarios are checked and at which level, and can offload first-pass diff/test auditing on parallel waves to a dedicated read-only verifier while keeping final acceptance.
+- **Workflow & dev-infra improvement.** When recurring dev-infra, environment, verification or tooling friction slows the team, the coordinator diagnoses it and proposes a bounded fix to the user for approval rather than working around it repeatedly.
 
 Turn it on explicitly: `/coordinator-mode` in Claude Code, `$coordinator-mode` in Codex. See [skills/coordinator-mode/SKILL.md](skills/coordinator-mode/SKILL.md).
 

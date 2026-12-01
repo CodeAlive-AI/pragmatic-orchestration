@@ -806,6 +806,8 @@ class GrokAdapter(BackendAdapter):
             elif stop in _FAIL_STOP_REASONS:
                 exit_code = 1
                 done_data = stop
+                if not self._error:
+                    self._error = f"stop:{stop}"
             else:
                 # unknown stop — non-success
                 exit_code = 1

@@ -98,7 +98,8 @@ When a worker misses a requirement, find the cause before changing anything:
 | The brief was incomplete or ambiguous | One focused correction to the same worker |
 | Missing access or evidence | Supply it, or report the blocker |
 | The assignment was too large or cut across owners | Split or re-cut the assignment |
-| The worker cannot hold the invariant (repeated failure on the same point, supervision cost growing) | A stronger model or higher effort for this assignment |
+| The worker cannot hold the invariant (repeated failure on the same point, supervision cost growing) | A stronger model or higher effort for this assignment (on a durable Codex/Claude run, hot-swap in place with `--continue-run --model ... --effort ...` to keep its exploration context) |
+| Quota or rate limit reached (`error_kind: quota_exhausted`) | Do not retry the same backend blindly; check `"$PORCH" quota` and switch model/profile |
 
 Do not run a chain of cheap retries, and do not accept a weaker result because it
 was cheaper. Escalating one assignment does not change the default for the rest.
@@ -126,6 +127,15 @@ integrating it:
   combined revision before calling the whole accepted.
 - Choose a finite number of workers for the machine and the quotas at hand, and
   ask from time to time whether everything that could run in parallel is running.
+- Before fanning out cheaper or parallel writers, verify that a fast,
+  deterministic local check command exists for the subsystem. Fixing a broken
+  or slow feedback loop first multiplies every subsequent worker run.
+- On large or parallel waves (several writers at once), pair writers with a
+  dedicated read-only verifier (`porch review ask --assignment` or
+  `porch review code`, preferably from another model family) working from your
+  verification plan. Offloading the first pass of diff reading and check
+  verification keeps frontier coordinator context clear while final acceptance
+  and high-risk seams stay with the coordinator.
 - Additional reviewers must answer different questions. Repeating a whole-repository
   review, or letting workers start their own workers, multiplies cost without
   adding evidence.

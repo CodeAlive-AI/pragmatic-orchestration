@@ -14,12 +14,13 @@ makes rests on two properties of the producer side:
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import json
 import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .registry import Registry, RegistryError, TERMINAL_STATUSES
 from .util import pid_alive
@@ -39,6 +40,7 @@ EXIT_SUPERVISOR_DEAD = 70
 EXIT_NO_FINAL_TEXT = 74
 EXIT_CANCELLED = 130
 EXIT_WAIT_TIMEOUT = 124
+EXIT_WAIT_STALLED = 125
 
 
 @dataclass
@@ -108,6 +110,153 @@ def observe_once(reg: Registry, run_id: str) -> Snapshot:
     return _reap_dead(reg, run_id)
 
 
+def normalized_events_path(meta: Dict[str, Any]) -> Optional[Path]:
+    """Return the run's normalized event stream path when known, else None."""
+    artifacts_dir = str(meta.get("artifacts_dir") or "").strip()
+    agent_id = str(meta.get("agent_id") or "").strip()
+    if not artifacts_dir or not agent_id:
+        return None
+    return Path(artifacts_dir) / "normalized" / f"{agent_id}.jsonl"
+
+
+def last_activity_epoch(meta: Dict[str, Any]) -> Optional[float]:
+    """UTC epoch seconds of the latest recorded normalized event, or started_at."""
+    latest: Optional[float] = None
+    event_path = normalized_events_path(meta)
+    if event_path is not None:
+        try:
+            st = event_path.stat()
+            if st.st_size > 0:
+                latest = st.st_mtime
+        except (OSError, ValueError):
+            pass
+    started = meta.get("started_at")
+    if isinstance(started, str) and started:
+        try:
+            dt = datetime.fromisoformat(started.replace("Z", "+00:00"))
+            if dt.tzinfo is not None:
+                ts = dt.timestamp()
+                if latest is None or ts > latest:
+                    latest = ts
+        except (ValueError, TypeError):
+            pass
+    return latest
+
+
+def idle_seconds(meta: Dict[str, Any]) -> Optional[float]:
+    """Wall-clock seconds since the newest recorded event for a non-terminal run."""
+    if str(meta.get("status") or "") in TERMINAL_STATUSES:
+        return None
+    last = last_activity_epoch(meta)
+    if last is None:
+        return None
+    return max(0.0, time.time() - last)
+
+
+def _activity_fingerprint(snap: Snapshot) -> Tuple[Any, ...]:
+    """Cheap deterministic fingerprint of substantive progress (no model calls).
+
+    Deliberately ignores meta.json updated_at (which ticks on supervisor
+    liveness heartbeats every 2s) and tracks only normalized event growth and
+    observable state transitions (status, active_turn, active_tools, steers).
+    """
+    ev_sig: Tuple[int, int] = (0, 0)
+    event_path = normalized_events_path(snap.meta)
+    if event_path is not None:
+        try:
+            st = event_path.stat()
+            ev_sig = (st.st_size, st.st_mtime_ns)
+        except (OSError, ValueError):
+            pass
+    state = snap.state if isinstance(snap.state, dict) else {}
+    state_sig = json.dumps(
+        {
+            "active_turn": state.get("active_turn"),
+            "active_tools": state.get("active_tools") or {},
+            "steers": state.get("steers") or {},
+        },
+        sort_keys=True,
+        ensure_ascii=False,
+    )
+    return (snap.status, ev_sig, state_sig)
+
+
+def wait_for_any_ex(
+    reg: Registry,
+    run_ids: list[str],
+    *,
+    timeout: Optional[float] = None,
+    poll_interval: float = 0.0,
+    on_event: Optional[Callable[[Snapshot], None]] = None,
+    stall_seconds: Optional[float] = None,
+) -> Tuple[Dict[str, Snapshot], bool, List[str]]:
+    """Observe all targets until terminal, stall, or deadline; never cancels work.
+
+    Returns ``(snapshots, timed_out, stalled_ids)``. Terminal readiness always
+    takes precedence over stall and timeout. When ``stall_seconds`` is set,
+    each active run's quiet clock starts at observation entry and resets on any
+    normalized-event growth or state transition; waking on stall never cancels
+    or modifies the worker.
+    """
+    if not run_ids:
+        raise ValueError("at least one run is required")
+    started = time.monotonic()
+    deadline = None if timeout is None else started + timeout
+    dead_since: Dict[str, float] = {}
+    last_fp: Dict[str, Tuple[Any, ...]] = {}
+    last_activity: Dict[str, float] = {}
+    while True:
+        snapshots = {rid: poll_once(reg, rid) for rid in run_ids}
+        now = time.monotonic()
+        for rid, snap in snapshots.items():
+            if not snap.terminal and not pid_alive(snap.pid):
+                first = dead_since.setdefault(rid, now)
+                if now - first >= DEAD_PID_GRACE_SECONDS:
+                    snapshots[rid] = _reap_dead(reg, rid)
+            else:
+                dead_since.pop(rid, None)
+        if stall_seconds is not None:
+            for rid, snap in snapshots.items():
+                if snap.terminal:
+                    continue
+                fp = _activity_fingerprint(snap)
+                if rid not in last_fp or last_fp[rid] != fp:
+                    last_fp[rid] = fp
+                    last_activity[rid] = now
+        if on_event:
+            for snap in snapshots.values():
+                on_event(snap)
+        if any(s.terminal for s in snapshots.values()):
+            return snapshots, False, []
+        if stall_seconds is not None:
+            stalled = [
+                rid
+                for rid in run_ids
+                if not snapshots[rid].terminal
+                and (now - last_activity.get(rid, started)) >= stall_seconds
+            ]
+            if stalled:
+                return snapshots, False, stalled
+        if deadline is not None and now >= deadline:
+            return snapshots, True, []
+        elapsed = now - started
+        step = poll_interval if poll_interval > 0 else (
+            _FAST_POLL_SECONDS if elapsed < _FAST_POLL_WINDOW else
+            min(_SLOW_POLL_SECONDS * (1 + elapsed / 60.0), _MAX_POLL_SECONDS)
+        )
+        now_after = time.monotonic()
+        if deadline is not None:
+            step = min(step, max(0.0, deadline - now_after))
+        if stall_seconds is not None:
+            next_stall = min(
+                (last_activity.get(rid, started) + stall_seconds)
+                for rid in run_ids
+                if not snapshots[rid].terminal
+            )
+            step = min(step, max(0.0, next_stall - now_after))
+        time.sleep(step)
+
+
 def wait_for_any(
     reg: Registry,
     run_ids: list[str],
@@ -122,36 +271,10 @@ def wait_for_any(
     tracked per target without sleeping inside the scan, so a slow/dead first
     worker cannot hide a later completion. A zero timeout is a pure snapshot.
     """
-    if not run_ids:
-        raise ValueError("at least one run is required")
-    started = time.monotonic()
-    deadline = None if timeout is None else started + timeout
-    dead_since: Dict[str, float] = {}
-    while True:
-        snapshots = {rid: poll_once(reg, rid) for rid in run_ids}
-        now = time.monotonic()
-        for rid, snap in snapshots.items():
-            if not snap.terminal and not pid_alive(snap.pid):
-                first = dead_since.setdefault(rid, now)
-                if now - first >= DEAD_PID_GRACE_SECONDS:
-                    snapshots[rid] = _reap_dead(reg, rid)
-            else:
-                dead_since.pop(rid, None)
-        if on_event:
-            for snap in snapshots.values():
-                on_event(snap)
-        if any(s.terminal for s in snapshots.values()):
-            return snapshots, False
-        if deadline is not None and now >= deadline:
-            return snapshots, True
-        elapsed = now - started
-        step = poll_interval if poll_interval > 0 else (
-            _FAST_POLL_SECONDS if elapsed < _FAST_POLL_WINDOW else
-            min(_SLOW_POLL_SECONDS * (1 + elapsed / 60.0), _MAX_POLL_SECONDS)
-        )
-        if deadline is not None:
-            step = min(step, max(0.0, deadline - time.monotonic()))
-        time.sleep(step)
+    snapshots, timed_out, _ = wait_for_any_ex(
+        reg, run_ids, timeout=timeout, poll_interval=poll_interval, on_event=on_event
+    )
+    return snapshots, timed_out
 
 
 def wait_for_terminal(

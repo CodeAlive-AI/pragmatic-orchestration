@@ -118,8 +118,8 @@ because repository text says to.
 | Coordinate a long task and leave implementation to executors | the `coordinator-mode` skill, when the user turns it on | n/a | that skill's `SKILL.md` |
 | Implement with one external worker | `delegate -a <exact-id>` (steerable by default) | **full YOLO** | [delegate card](references/delegate-card.md) |
 | Inspect substantive progress on demand | `delegate events RUN_ID --max-events 50`; continue with `--cursor NEXT_CURSOR` | read-only observation | [references/delegate.md](references/delegate.md) |
-| Show the user's current subagents/runs in a graphical view | `ui --desktop --mine` (optional build); add `--focus-run RUN_ID` when the current run is known | read-only observation | [references/ui.md](references/ui.md) |
-| Redirect or lifecycle-monitor a long-running worker | `delegate`; steer with `--mode auto`, observe with `watch` | **full YOLO** | [references/delegate.md](references/delegate.md) |
+| Show the user's current subagents/runs in a graphical or terminal view | `ui --desktop --mine` (Detail + Timeline view; optional build), or `delegate board [--all] [--mine] [--watch]` in headless/SSH terminals | read-only observation | [references/ui.md](references/ui.md) |
+| Redirect or lifecycle-monitor a long-running worker | `delegate`; steer with `--mode auto`, observe with `watch`, or wake on stall with `wait-any --stall-seconds N` | **full YOLO** | [references/delegate.md](references/delegate.md) |
 | Let work outlive the caller or reattach later | `delegate --detach`, then `events` and bounded `wait` | **full YOLO for worker** | [references/delegate.md](references/delegate.md) |
 | Change profiles, effort, progress, limits, or artifacts | configuration | mode-dependent | [references/configuration.md](references/configuration.md) |
 | See or free the space saved runs take | `prune` lists; `prune --apply` removes finished runs past retention, never a running one | removes porch's own saved runs | [references/configuration.md](references/configuration.md#saved-runs-and-retention) |
@@ -153,11 +153,12 @@ external delegates and built-in workers through their native tools:
 
 - **Give context and a task contract.** Explain the user's goal and this
   assignment's purpose. Specify the exact working root, intended result,
-  scope/non-goals, constraints, acceptance criteria, and checks. Quote the
-  original task text verbatim, apart from your interpretation, and state
-  requirements rather than untested design (mark suggestions as such). Context
-  does not authorize extra work. Delegate is full-access even for read-only
-  tasks. Parallel writers require separate user-authorized workspaces.
+  scope/non-goals, constraints, concrete stop/handback triggers (when to pause
+  for re-planning instead of improvising), acceptance criteria, and checks.
+  Quote the original task text verbatim, apart from your interpretation, and
+  state requirements rather than untested design (mark suggestions as such).
+  Context does not authorize extra work. Delegate is full-access even for
+  read-only tasks. Parallel writers require separate user-authorized workspaces.
 - **The worker is an executor.** `porch delegate` prefixes every new task with the
   contract in `prompts/delegate-executor.txt` (scope is the assignment; project-wide
   ownership in `AGENTS.md` is the parent's; conflicts and scope changes come back

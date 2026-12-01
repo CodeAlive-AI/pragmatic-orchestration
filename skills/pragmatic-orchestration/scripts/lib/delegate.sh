@@ -27,7 +27,7 @@ export PYTHONPATH="${LIB_DIR}${PYTHONPATH:+:$PYTHONPATH}"
 # `list` takes no run id. There is no ambiguity with a start invocation —
 # starting always requires -a <agent-id>, so an agent id never lands here.
 case "${1:-}" in
-    steer|status|cancel|wait|wait-any|watch|events|list)
+    steer|status|cancel|wait|wait-any|watch|events|list|board)
         sub="$1"
         shift
         exec python3 -m steer.control "$sub" "$@"
@@ -44,6 +44,8 @@ DETACH=0
 PERSIST_SESSION=0
 CONTINUE_RUN=""
 RECOVER_SESSION=0
+MODEL_OVERRIDE=""
+EFFORT_OVERRIDE=""
 RUN_NAME=""
 
 while [[ $# -gt 0 ]]; do
@@ -99,6 +101,18 @@ while [[ $# -gt 0 ]]; do
             RECOVER_SESSION=1
             shift
             ;;
+        --model)
+            shift
+            [[ -n "${1:-}" ]] || { echo "Error: --model requires a model id" >&2; exit $EXIT_USAGE; }
+            MODEL_OVERRIDE="$1"
+            shift
+            ;;
+        --effort)
+            shift
+            [[ -n "${1:-}" ]] || { echo "Error: --effort requires an effort level" >&2; exit $EXIT_USAGE; }
+            EFFORT_OVERRIDE="$1"
+            shift
+            ;;
         --detach)
             DETACH=1
             shift
@@ -116,19 +130,20 @@ while [[ $# -gt 0 ]]; do
         -h|--help)
             cat <<'EOF'
 Usage:
-  porch delegate -a <exact-agent-id> [--name <slug>] ["task"]
+  porch delegate -a <exact-agent-id> [--name <slug>] [--model MODEL] [--effort LEVEL] ["task"]
   porch delegate -a <exact-agent-id> --one-shot ["task"]
   porch delegate -a <exact-agent-id> --detach ["task"]
-  porch delegate -a <codex-profile> --persist-session [--detach] "task"
-  porch delegate -a <codex-profile> --continue-run RUN_ID [--detach] "follow-up"
+  porch delegate -a <codex|claude-profile> --persist-session [--detach] "task"
+  porch delegate -a <codex|claude-profile> --continue-run RUN_ID [--model MODEL] [--effort LEVEL] [--detach] "follow-up"
   porch delegate steer RUN_ID [--mode auto|queue|interrupt] [--prompt-file FILE] "guidance"
   porch delegate status RUN_ID [--json]
   porch delegate cancel RUN_ID
-  porch delegate wait RUN_ID [--timeout SEC] [--json] [--quiet]
-  porch delegate wait-any RUN_ID [RUN_ID ...] [--acknowledged RUN_ID] [--timeout SEC]
+  porch delegate wait RUN_ID [--timeout SEC] [--stall-seconds SEC] [--json] [--quiet]
+  porch delegate wait-any RUN_ID [RUN_ID ...] [--acknowledged RUN_ID] [--timeout SEC] [--stall-seconds SEC]
   porch delegate watch RUN_ID [--heartbeat SEC] [--json]
   porch delegate events RUN_ID [--cursor N] [--max-events N]
   porch delegate list [--active|--all] [--reap] [--json]
+  porch delegate board [RUN_ID ...] [--all] [--mine] [--watch] [--interval SEC] [--json]
 
 Full-YOLO delegation to exactly one agent in the current working directory.
 No sandbox, no approval prompts. Gemini is not supported (review-only).
@@ -144,22 +159,30 @@ The supervisor becomes its own session leader, so the run survives the caller
 exiting. Collect the answer later with `delegate wait RUN_ID`.
 
 wait prints the full final answer. --timeout SEC bounds observation only (exit
-124 while still active); 0 is a snapshot. Without --timeout wait remains unbounded.
-wait-any emits JSON with ready run ids, all supplied statuses and elapsed seconds,
-and up to five recent events per run. Keep the whole session group in the call;
-repeat --acknowledged RUN_ID for collected terminal runs to retain their status
-without waking again. Group membership is supplied explicitly by the caller.
-It exits 0 when any target is terminal (inspect each run's exit_code), or 124 at
-its observation deadline. Collect finals with wait; acknowledge consumed ids
-before waiting again. Neither observer cancels workers.
+124 while still active); 0 is a snapshot. --stall-seconds SEC wakes early (exit
+125) if an active worker emits no new events or state changes for SEC seconds
+during the wait; workers are never cancelled. Without --timeout wait remains unbounded.
+wait-any emits JSON with ready run ids, stalled run ids, quota_exhausted ids,
+all supplied statuses and elapsed seconds, and up to five recent events per run.
+Keep the whole session group in the call; repeat --acknowledged RUN_ID for
+collected terminal runs to retain their status without waking again. Group
+membership is supplied explicitly by the caller.
+It exits 0 when any target is terminal (inspect each run's exit_code and
+error_kind), 124 at its observation deadline, or 125 on stall. Collect finals
+with wait; acknowledge consumed ids before waiting again. Neither observer
+cancels workers.
 
---persist-session opts into durable Codex context. --continue-run RUN_ID sends
-only a new instruction in that session, as a new linked run, with the source's
-model and effort (CODEX_MODEL/CODEX_EFFORT apply to new runs only). It requires
-the latest successful run, the same CWD/profile/binary, and exclusive session
-access; these are checked before launching or detaching. Failed or unknown outcomes are never replayed automatically.
-After inspecting effects, add --recover-session to continue a failed/cancelled
-durable run with a new instruction. Backend cleanup must be completed first.
+--persist-session opts into durable Codex or Claude Code context.
+--continue-run RUN_ID sends only a new instruction in that session, as a new
+linked run. By default it inherits the source's model and effort (shell env
+overrides such as CODEX_MODEL/CODEX_EFFORT apply to new runs only); pass
+explicit --model MODEL and/or --effort LEVEL to hot-swap on continuation while
+keeping the native conversation. It requires the latest successful run, the same
+CWD/profile/binary, and exclusive session access; these are checked before
+launching or detaching. Failed or unknown outcomes are never replayed
+automatically. After inspecting effects, add --recover-session to continue a
+failed/cancelled durable run with a new instruction. Backend cleanup must be
+completed first.
 Exit: 0 completed, 130 cancelled, 70 supervisor died, 74 completed but no
 answer text, otherwise the agent's own failure code.
 
@@ -168,16 +191,20 @@ and exits with the same codes. Use wait to print the final answer.
 events returns one bounded JSON page of normalized progress and exits. Pass its
 next_cursor back as --cursor to retrieve only later events.
 list finds runs again when the run id was lost.
+board prints a read-only terminal overview grouped by caller session, with
+status, idle time, steers, delivery state and latest event (--watch refreshes).
 
 Options:
   -a, --agent <id>       Exact agent id from config.json (required for start)
   --name <slug>          Semantic run id suffix → run_<agent>-<slug>; derive a
                          short kebab-case slug from the task (steerable only)
+  --model <id>           Explicit model override (new run or --continue-run swap)
+  --effort <level>       Explicit effort override (new run or --continue-run swap)
   --steerable            Explicit alias for the default steerable session
   --one-shot             Direct non-steerable run
   --detach               Start the steerable session detached; print run_id and exit
-  --persist-session      Preserve native Codex conversation after completion
-  --continue-run RUN_ID   Continue the latest successful durable Codex run
+  --persist-session      Preserve native Codex or Claude Code conversation after completion
+  --continue-run RUN_ID   Continue the latest successful durable Codex/Claude run
   --recover-session      Allow --continue-run after failure/cancellation; inspect effects first
   --prompt-file <path>   Task / guidance from file
   -h, --help
@@ -281,8 +308,8 @@ if [[ "$RECOVER_SESSION" -eq 1 && -z "$CONTINUE_RUN" ]]; then
     exit $EXIT_USAGE
 fi
 
-if [[ "$PERSIST_SESSION" -eq 1 && ( "$STEERABLE" -ne 1 || "$BACKEND" != "codex-cli" ) ]]; then
-    echo "Error: --persist-session / --continue-run require steerable Codex" >&2
+if [[ "$PERSIST_SESSION" -eq 1 && ( "$STEERABLE" -ne 1 || ( "$BACKEND" != "codex-cli" && "$BACKEND" != "claude-code" ) ) ]]; then
+    echo "Error: --persist-session / --continue-run require steerable Codex or Claude Code" >&2
     exit $EXIT_USAGE
 fi
 
@@ -292,6 +319,8 @@ fi
 if [[ -n "$CONTINUE_RUN" ]]; then
     PRE_ARGS=(--agent-id "$AGENT_ID" --continue-run "$CONTINUE_RUN" --cwd "$(pwd)")
     if [[ "$RECOVER_SESSION" -eq 1 ]]; then PRE_ARGS+=(--recover-session); fi
+    if [[ -n "$MODEL_OVERRIDE" ]]; then PRE_ARGS+=(--model-override "$MODEL_OVERRIDE"); fi
+    if [[ -n "$EFFORT_OVERRIDE" ]]; then PRE_ARGS+=(--effort-override "$EFFORT_OVERRIDE"); fi
     if [[ -n "${PORCH_STEER_DIR:-}" ]]; then PRE_ARGS+=(--registry-root "$PORCH_STEER_DIR"); fi
     python3 -m steer.session preflight "${PRE_ARGS[@]}" || exit $?
 fi
@@ -331,6 +360,12 @@ if [[ "$STEERABLE" -eq 1 ]]; then
     fi
     if [[ "$RECOVER_SESSION" -eq 1 ]]; then
         REG_ARGS+=(--recover-session)
+    fi
+    if [[ -n "$MODEL_OVERRIDE" ]]; then
+        REG_ARGS+=(--model-override "$MODEL_OVERRIDE")
+    fi
+    if [[ -n "$EFFORT_OVERRIDE" ]]; then
+        REG_ARGS+=(--effort-override "$EFFORT_OVERRIDE")
     fi
     if [[ -n "${PORCH_STEER_DIR:-}" ]]; then
         REG_ARGS+=(--registry-root "$PORCH_STEER_DIR")
@@ -416,5 +451,29 @@ fi
 
 # Always use the normalized file so backend_run never re-reads /dev/stdin,
 # treats content as positional input, or places a large task in argv/env.
+if [[ -n "$MODEL_OVERRIDE" ]]; then
+    case "$BACKEND" in
+        codex-cli) export CODEX_MODEL="$MODEL_OVERRIDE" ;;
+        claude-code) export CLAUDE_MODEL="$MODEL_OVERRIDE" ;;
+        opencode) export OPENCODE_MODEL="$MODEL_OVERRIDE" ;;
+        grok-build) export GROK_MODEL="$MODEL_OVERRIDE" ;;
+        devin-cli) export DEVIN_MODEL="$MODEL_OVERRIDE" ;;
+        antigravity-cli) export AGY_MODEL="$MODEL_OVERRIDE" ;;
+        cursor-cli) export CURSOR_MODEL="$MODEL_OVERRIDE" ;;
+    esac
+fi
+if [[ -n "$EFFORT_OVERRIDE" ]]; then
+    case "$BACKEND" in
+        codex-cli) export CODEX_EFFORT="$EFFORT_OVERRIDE" ;;
+        claude-code) export CLAUDE_EFFORT="$EFFORT_OVERRIDE" ;;
+        opencode) export OPENCODE_EFFORT="$EFFORT_OVERRIDE" ;;
+        grok-build) export GROK_EFFORT="$EFFORT_OVERRIDE" ;;
+        antigravity-cli) export AGY_EFFORT="$EFFORT_OVERRIDE" ;;
+        *)
+            echo "Error: backend '$BACKEND' does not support --effort override" >&2
+            exit $EXIT_USAGE
+            ;;
+    esac
+fi
 "$LIB_DIR/backend_run.sh" --mode delegate --agent-id "$AGENT_ID" --raw --prompt-file "$_del_prompt_tmp"
 exit $?

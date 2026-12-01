@@ -280,6 +280,15 @@ try {
   await expect(page.locator(".timeline")).toContainText("Arrived while reading earlier output.");
   await app.context().setOffline(false);
   await expect(page.getByRole("status")).toContainText("Connected", { timeout: 12_000 });
+
+  // Read-only session timeline view groups runs by caller session and navigates back to detail.
+  await page.getByRole("button", { name: "Timeline", exact: true }).click();
+  await expect(page.locator(".timeline-view h2")).toContainText("Session timeline");
+  await expect(page.locator(".wave-card")).toHaveCount(4);
+  await expect(page.locator(".swimlane")).toHaveCount(6);
+  await page.locator(".swimlane", { hasText: /inspect streaming/ }).click();
+  await expect(page.locator(".detail-title h2")).toContainText("inspect streaming");
+
   await page.setViewportSize({ width: 430, height: 900 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.screenshot({ path: path.join(evidence, "narrow.png"), fullPage: true });

@@ -33,14 +33,31 @@ mutually exclusive.
 ## Bounded and group waiting
 
 ```bash
-"$PORCH" delegate wait "$RUN_ID" --timeout 300 --json
-"$PORCH" delegate wait-any "$RUN_A" "$RUN_B" --timeout 300
+"$PORCH" delegate wait "$RUN_ID" --timeout 300 --stall-seconds 180 --json
+"$PORCH" delegate wait-any "$RUN_A" "$RUN_B" --timeout 300 --stall-seconds 300
+"$PORCH" delegate board --all
 ```
 
 `--timeout` is an observation deadline in seconds (finite, >= 0); `0` takes a
 snapshot. Omitting it preserves unbounded waiting. Exit 124 with `timed_out: true`
 means work is still active; it neither cancels nor restarts any worker. `wait`
 without `--json` reports a timeout on stderr; `--quiet` suppresses the payload.
+
+`--stall-seconds SEC` (finite, > 0) enables deterministic zero-token stall
+detection on `wait` and `wait-any`: if an unacknowledged active run emits no new
+normalized events and records no state transitions (`active_turn`,
+`active_tools`, `steers`, or status) for `SEC` seconds during the observation,
+the observer wakes early with exit **125** (`stalled: true` on `wait --json`;
+`stalled: [RUN_ID, ...]` on `wait-any`). Supervisor liveness heartbeats do not
+reset the quiet timer. Waking on stall never cancels or modifies workers —
+inspect `events` / `active_tools` before deciding whether to steer, wait longer,
+or cancel.
+
+`board [RUN_ID ...] [--all] [--mine] [--watch] [--interval SEC] [--json]`
+prints a read-only terminal overview grouped by caller session (for SSH /
+remote hosts where the desktop UI is unavailable), showing status (including
+`quota_exhausted` and `stale`), elapsed and idle time, steer count, answer
+delivery state, continuation/swap lineage, and latest event summary.
 
 Every printed final answer also leaves a delivery record: porch appends one
 line to `deliveries.jsonl` in the run's registry directory when `wait` prints
@@ -53,15 +70,20 @@ supervisor's log write record nothing; a failed append only warns on stderr
 and never changes the command's result.
 Use `porch sessions trace` to inspect delivery evidence alongside the run's lineage; see [session history](session-history.md).
 
-`wait-any` always emits JSON with `ready` run ids and `runs` snapshots. Exit 0
-means at least one target is terminal, including failures; inspect each run's
-`status`, `exit_code`, and `error`. Every supplied id must exist. Timeout snapshots
+`wait-any` always emits JSON with `ready` run ids, `stalled` run ids,
+`quota_exhausted` run ids, and `runs` snapshots. Exit 0 means at least one
+target is terminal, including failures; inspect each run's `status`, `exit_code`,
+`error`, and `error_kind`. Every supplied id must exist. Timeout snapshots
 and group results include at most five recent normalized events per run and a
 `next_cursor` for later `events` reads. This is a recent-activity sample, not a
 lossless delivery queue; retain your existing cursor when unread history matters.
-Every `runs` entry includes `agent_id`, `model`, `started_at`, `finished_at`, and
-`elapsed_seconds`: elapsed wall time since launch for active runs, fixed total
-time for terminal runs. Missing or invalid timestamps produce `null`, not a
+Every `runs` entry includes `agent_id`, `model`, `effort`, `started_at`,
+`finished_at`, `elapsed_seconds` (elapsed wall time since launch for active
+runs, fixed total time for terminal runs), `idle_seconds` (wall-clock seconds
+since the newest recorded normalized event for non-terminal runs, else `null`),
+`error_kind` (when classified, e.g. `quota_exhausted`, `permission_required`,
+`input_required`, `supervisor_dead`), and `switched_from` (when a continuation
+hot-swapped model or effort). Missing or invalid timestamps produce `null`, not a
 fabricated duration. `ready` explicitly names terminal pending targets, including
 failures and cancellation; it is not a claim that they succeeded.
 
@@ -111,31 +133,37 @@ RUN_ID=$("$PORCH" delegate -a codex --persist-session --detach --name implement-
 "$PORCH" delegate wait "$RUN_ID"
 # After successful completion, review the code and deviation journal, then send only the follow-up:
 NEXT_ID=$("$PORCH" delegate -a codex --continue-run "$RUN_ID" --detach --name fix-reviewed-edge-case "Fix the reviewed edge case; keep the original constraints and journal path")
+# Or hot-swap model / effort in place while preserving the native conversation:
+ESC_ID=$("$PORCH" delegate -a codex --continue-run "$NEXT_ID" --model gpt-6.2-astra --effort xhigh --detach --name escalate-invariant "Resolve the concurrency invariant")
 # Supervise the successor in the same way, then collect:
-"$PORCH" delegate wait "$NEXT_ID"
+"$PORCH" delegate wait "$ESC_ID"
 ```
 
-Persistence is opt-in, steerable Codex only. `--continue-run` implies persistence,
-uses native `thread/resume`, and creates a new run linked by `continued_from`;
-it does not reopen or change the old terminal run. Use `steer` for active work,
-`--continue-run` for the latest successfully completed durable turn.
+Persistence is opt-in for steerable **Codex** (`thread/resume`) and **Claude Code**
+(`--resume`). `--continue-run` implies persistence, uses native resume, and
+creates a new run linked by `continued_from`; it does not reopen or change the
+old terminal run. Use `steer` for active work, `--continue-run` for the latest
+successfully completed durable turn.
 
-A continuation takes its model and effort from the source run: the native thread
-resumes only with them. The profile's values and `CODEX_MODEL`/`CODEX_EFFORT`
-are defaults for new runs and are not explicit for a continuation (Porch cannot
-tell a variable set for one call from one exported in the shell); when they
-differ, the launch prints one `porch: continuation keeps …` line. To change
-model or effort, start a new run. The agent id (`-a`), its backend, the resolved
-binary and the working root must match the source. Every check that needs no
-backend (these, the source's outcome, the session handle, the latest run of the
-chain, the session state) runs before the launch creates a run or detaches: a
-refusal exits non-zero with one `Error:` line naming both values and what to pass
-instead, for an older run of the chain the successor's id and flag.
-Native conversation history persists in Codex storage beyond supervisor exit;
-private registry metadata holds its handle. Do not delete either while expecting
-to continue. If registry recovery lost session coordination state, continuation
-fails explicitly: reconstructing a latest-run claim could permit duplicate work.
-Conversation continuation does not restart terminated shell tools.
+By default a continuation takes its model and effort from the source run: profile
+defaults and shell env vars (`CODEX_MODEL`/`CODEX_EFFORT`,
+`CLAUDE_MODEL`/`CLAUDE_EFFORT`) apply to new runs only (Porch cannot tell a
+variable set for one call from one exported in the shell); when they differ, the
+launch prints one `porch: continuation keeps …` line. To hot-swap model or effort
+in place while keeping the native conversation history, pass explicit
+`--model MODEL` and/or `--effort LEVEL` on `--continue-run`: Porch prints
+`porch: continuation switches …` and records `switched_from` in metadata.
+The agent id (`-a`), its backend, the resolved binary and the working root must
+match the source. Every check that needs no backend (these, the source's outcome,
+the session handle, the latest run of the chain, the session state) runs before
+the launch creates a run or detaches: a refusal exits non-zero with one `Error:`
+line naming both values and what to pass instead, for an older run of the chain
+the successor's id and flag.
+Native conversation history persists in Codex or Claude Code storage beyond
+supervisor exit; private registry metadata holds its handle. Do not delete either
+while expecting to continue. If registry recovery lost session coordination state,
+continuation fails explicitly: reconstructing a latest-run claim could permit
+duplicate work. Conversation continuation does not restart terminated shell tools.
 
 One session admits only one continuation at a time. After a continuation claims
 the session, its predecessor cannot be reused: continue the latest successor.
@@ -186,14 +214,21 @@ itself failed; terminal status and the run exit code are fields in the JSON.
 |---|---|
 | `0` | Completed |
 | `124` | `wait --timeout` observation expired; worker remains active |
+| `125` | `wait --stall-seconds` woke early due to quiet active worker; worker remains active |
 | `130` | Worker cancelled or observer interrupted |
 | `70` | Supervisor died without finishing |
 | `74` | Completed without answer text |
-| other non-zero | Agent/backend failure |
+| other non-zero | Agent/backend failure (inspect `error_kind` for `quota_exhausted`, `permission_required`, `input_required`) |
 
 `wait-any` uses observation exits: 0 for any terminal target, 124 for timeout,
-130 for interrupted observation, and non-zero errors for invalid/unreadable ids.
-Worker exit codes remain in its JSON.
+125 for stall, 130 for interrupted observation, and non-zero errors for
+invalid/unreadable ids. Worker exit codes and `error_kind` remain in its JSON.
+
+When a backend fails with an unambiguous quota or rate-limit error (`HTTP 429`,
+`RESOURCE_EXHAUSTED`, `usageLimitExceeded`, `rate_limit_error`, Grok `rate_limit`,
+credit exhaustion), Porch records `error_kind: "quota_exhausted"` in metadata and
+lists the run in `wait-any`'s `quota_exhausted` array. Do not blindly retry the
+same model/backend; inspect `porch quota` or switch model/profile.
 
 For a known terminal run, `wait --json` also returns a structured result when
 the final text is missing: `final_available: false`, `final_text: null`, and

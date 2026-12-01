@@ -39,9 +39,12 @@ require frontend dependencies. See [UI README](../ui/README.md) for verification
 platform scope, and limits.
 
 The optional view is read-only: search/filter registered delegate runs, inspect
-live normalized output, view saved final answers, and save output. Launch, steer,
-cancel, and durable continuation remain CLI operations. It does not discover
-one-shot runs, other hosts, or provider-internal children without
+live normalized output, switch to the **Timeline** view to see parallel runs
+grouped by caller session with proportional swimlanes, steer/delivery markers,
+and continuation/swap badges, view saved final answers, and save output. Launch,
+steer, cancel, and durable continuation remain CLI operations. For headless or
+SSH terminals, use `"$PORCH" delegate board [--all] [--mine] [--watch]`. It does
+not discover one-shot runs, other hosts, or provider-internal children without
 registry records. Closing/reopening is safe: the existing registry and artifacts
 remain authoritative. A stale process and a disconnected UI are separate states.
 
@@ -50,11 +53,14 @@ and free text. Three searchable dropdowns take their options from the loaded
 registry snapshot; **Clear filters** resets all filters. Runs are grouped by the
 recorded caller. Older runs and ambiguous launch environments show **Unknown
 launcher**. New runs can set `PORCH_LAUNCHER` explicitly (see the UI README).
-**Errors** is a diagnostic filter for failed/stale/unreadable/unknown states; it
-never signals an approval request. The header supports system, light, and dark
-themes.
+**Errors** is a diagnostic filter for failed, quota-exhausted, stale,
+unreadable, and unknown states; it never signals an approval request. The header
+supports system, light, and dark themes, plus the **Detail / Timeline** view
+switcher.
 The run list shows the number of Porch turns when recorded: the initial request
 plus follow-up requests accepted by the executor. This is not a count of internal
-model or tool steps. Run information exposes the executor's native session ID
-when its protocol provides one; older runs may have neither field. The caller's
-native session ID remains private and is used only to scope `--mine`.
+model or tool steps. Run information exposes the executor's native session ID,
+failure class (`error_kind`), and continuation model/effort swap (`switched_from`)
+when recorded; older runs may omit those fields. The caller's native session ID
+remains private and is used only to scope `--mine` and group timeline waves by
+opaque session tag.

@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { OutputEvent, Run } from "./api";
-import { appendEvents, emptyTimeline, matchesFilter, runTitle, status } from "./presentation";
+import {
+  appendEvents,
+  barGeometry,
+  emptyTimeline,
+  groupBySession,
+  markerPositionPct,
+  matchesFilter,
+  runProblem,
+  runTitle,
+  status,
+  statusLabel,
+} from "./presentation";
 
 const event = (id: string, data: string, type = "answer_delta"): OutputEvent => ({
   id,
@@ -59,5 +70,66 @@ describe("run discovery", () => {
   it("uses the semantic run name without inventing a task or hierarchy", () => {
     expect(runTitle(run)).toBe("check ui");
     expect(runTitle({ run_id: "legacy-id" })).toBe("legacy id");
+  });
+  it("classifies quota_exhausted distinctly under errors and finished", () => {
+    const quotaRun: Run = {
+      run_id: "run_codex-quota",
+      agent_id: "codex",
+      status: "failed",
+      effective_status: "failed",
+      error_kind: "quota_exhausted",
+    };
+    expect(status(quotaRun)).toBe("quota_exhausted");
+    expect(statusLabel(quotaRun)).toBe("Quota exhausted");
+    expect(matchesFilter(quotaRun, "errors")).toBe(true);
+    expect(matchesFilter(quotaRun, "finished")).toBe(true);
+    expect(matchesFilter(quotaRun, "active")).toBe(false);
+    expect(runProblem(quotaRun)).toContain("porch quota");
+  });
+});
+
+describe("session timeline", () => {
+  it("groups runs honestly by launcher session and orders waves chronologically", () => {
+    const runs: Run[] = [
+      {
+        run_id: "run_codex-b",
+        launcher: "claude",
+        launcher_instance: "claude:1111222233334444",
+        status: "running",
+        started_at: "2026-12-01T10:05:00Z",
+      },
+      {
+        run_id: "run_codex-a",
+        launcher: "claude",
+        launcher_instance: "claude:1111222233334444",
+        status: "completed",
+        started_at: "2026-12-01T10:00:00Z",
+        finished_at: "2026-12-01T10:04:00Z",
+      },
+      {
+        run_id: "run_grok-c",
+        launcher: "codex",
+        launcher_instance: "codex:aaaabbbbccccdddd",
+        status: "completed",
+        started_at: "2026-12-01T09:00:00Z",
+        finished_at: "2026-12-01T09:10:00Z",
+      },
+    ];
+    const now = Date.parse("2026-12-01T10:10:00Z");
+    const waves = groupBySession(runs, now);
+    expect(waves).toHaveLength(2);
+    // Active wave sorts first; runs inside are chronological.
+    expect(waves[0].label).toBe("Claude");
+    expect(waves[0].sessionTag).toBe("33334444");
+    expect(waves[0].runs.map((r) => r.run_id)).toEqual(["run_codex-a", "run_codex-b"]);
+    expect(waves[0].activeCount).toBe(1);
+    expect(waves[0].completedCount).toBe(1);
+    const geom = barGeometry(waves[0].runs[0], waves[0].startMs, waves[0].endMs, now);
+    expect(geom.leftPct).toBeCloseTo(0, 1);
+    expect(geom.widthPct).toBeCloseTo(40, 1);
+    expect(markerPositionPct("2026-12-01T10:05:00Z", waves[0].startMs, waves[0].endMs)).toBeCloseTo(
+      50,
+      1,
+    );
   });
 });

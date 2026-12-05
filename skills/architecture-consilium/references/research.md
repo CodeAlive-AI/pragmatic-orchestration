@@ -35,6 +35,12 @@ For code, record the commit and whether uncommitted changes exist. A commit does
 not describe uncommitted code, configuration or outside services. With several
 repositories, record each one that matters.
 
+The request is everything the user said about this task, also before the
+workflow began: quote those passages next to the invoking message. A summary
+of earlier turns loses the goal that was said once and early. Write each must
+in the user's words with what it is for, so that a weaker version of it can be
+recognised later.
+
 Restate the task in a few lines: who gets which result, under which conditions,
 what has to change, what must still hold. A technical means the user named is
 kept when it is a stated constraint; otherwise its fitness may be examined.
@@ -155,6 +161,14 @@ content of the code, history of a decision, inference, assumption.
 **Check status** says on what ground: source read, observation made, inference
 justified, not checked, contradictory, superseded. These are two dimensions; do
 not fold them into one vague "verified".
+
+The status also says **who** read or observed. A claim that a researcher, an
+architect or a checker brought, and that you have not opened at its source, is
+"reported by <role>, not reread", whatever locator it carries. Only a claim
+whose evidence you inspected yourself, the source or the record of a test,
+may decide the choice. A claim about a platform, a
+tool or a library is checked like a claim about the code: in its primary
+documentation or tracker, for the version in use, with the date.
 
 - For code give the path, the symbol and a locator; for an outside source the
   link, the date and the version it applies to.

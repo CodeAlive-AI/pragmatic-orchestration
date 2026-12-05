@@ -8,7 +8,8 @@ Package version: v1 · Updated: DATE
 ## 1. The request, word for word
 
 ```text
-VERBATIM_REQUEST (never edited)
+VERBATIM_REQUEST (never edited; with what the user said about this task before
+the workflow began, quoted and not summarised)
 ```
 
 ## 2. Clarifications
@@ -30,9 +31,9 @@ In scope: … Out of scope: … Sources that could not be reached: …
 
 ## 4. Requirements
 
-| ID | Statement | Must or preference | Set by |
-| --- | --- | --- | --- |
-| R1 | | | |
+| ID | Statement, in the user's words | What it is for | Must or preference | Set by |
+| --- | --- | --- | --- | --- |
+| R1 | | | | |
 
 Horizon: how long this will live, what is expected to change next, what is
 costly to reverse.
@@ -55,7 +56,8 @@ lines or a short list, with locators.
 Kind: requirement · observed behaviour · content of the code · history of a
 decision · inference · assumption.
 Check status: source read · observation made · inference justified · not
-checked · contradictory · superseded.
+checked · contradictory · superseded. Say who read or observed: a claim a
+worker brought and you did not open is "reported by ROLE, not reread".
 
 | ID | Claim | Kind | Source and locator | Version or date | Check status | Meaning for the decision | Limits |
 | --- | --- | --- | --- | --- | --- | --- | --- |

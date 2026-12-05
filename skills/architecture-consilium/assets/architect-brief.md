@@ -3,7 +3,12 @@
 <!-- Coordinator: fill every CAPITALISED placeholder. Every architect gets the
      same brief: the same package, requirements and research budget, no
      assigned position, nothing of other architects' designs or of your own
-     preference. Launch through `porch review ask --researcher <cheap-id>
+     preference. Name no candidate constructions of your own: what the user
+     asked to consider goes under Clarifications in the user's words, marked
+     as candidates and not a closed list. Every round uses this whole brief,
+     a follow-up and a second round after changed requirements included:
+     never a delta without the request and the musts. MUSTS is the full list
+     in the user's words. Launch through `porch review ask --researcher <cheap-id>
      --assignment`: the contract that porch puts before this text then lists
      the researcher channels of that run. The same text serves the fallback
      through `porch delegate` and an architect that works alone; see
@@ -140,6 +145,12 @@ versions.
   be kept for some period (a rollout, a migration), or a smaller scope would
   do, say so openly as a question for the user and design for the must as
   stated.
+- Weigh a finding before it moves the design. Read it at the primary source,
+  for the version in use. Name the must or scenario it touches and whether it
+  crosses the bound. Tell a limit of the outside world from a property of our
+  own code, plan or tooling, and price the change and the known way round. Put
+  the same test to the design you prefer. Before dropping a mechanism to clear
+  an obstacle, name the promise it served.
 
 For every promise at risk (an irreversible or outside effect; state with more
 than one writer; a contract or stored format with live clients; a shared
@@ -168,7 +179,10 @@ Use these sections, in this order:
 2. **The design.**
    1. the model of the domain, data, state and algorithm;
    2. boundaries, owners of data, the source of truth, contracts between parts;
-   3. the mechanism behind each must, with property cards;
+   3. the mechanism behind each must, with property cards; each consequential
+      mechanism, build settings included, says what it is for (the must, the
+      scenario or the cost it serves) and where you read that the setting,
+      API or tool it relies on does this in the version in use;
    4. effects, order of operations, partial failures, unknown outcomes, recovery;
    5. what is reused, why each new abstraction exists, where duplication is kept
       on purpose;
@@ -177,7 +191,10 @@ Use these sections, in this order:
    7. implementation steps, preparation separate from the change of behaviour;
    8. the checks and early experiments the design needs.
 3. **Alternatives.** The simplest admissible alternative you rejected and
-   exactly why; what your design makes harder.
+   exactly why; what your design makes harder. For each alternative you
+   reject on a fact about a platform, a tool or a library: the primary source
+   you read (version, date), the way round you looked for, and whether your
+   own design passes the same test.
 4. **Research done.** Each question, who answered it (you or a researcher),
    what came back and what you checked yourself. List every fact the package
    lacks, with its locator: the coordinator will verify it and pass it to the

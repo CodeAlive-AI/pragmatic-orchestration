@@ -68,24 +68,25 @@ line which route you chose and why.
   synthesis, working alone through `"$PORCH" review ask`.
 - **Models come from the owner's instructions** and `"$PORCH" --list-agents`,
   never from this file. Only architects start workers, and only researchers.
-- **Why this mode, and when `delegate`.** `--researcher` keeps review mode
-  read-only and lets the architect start read-only researchers and nothing
-  else; `--assignment` lets the brief set the role and the sections of the
-  answer. `porch` refuses the flag (exit 4) for a backend that cannot keep
-  researchers read-only. For such a profile, or when you need a run id, a
-  steer or a continued session, fall back to `"$PORCH" delegate -a <exact-id>
-  --detach`: a full-access runtime where only the brief forbids writes. No
-  worker is certain to have the method's skill, so the architect brief carries
-  its core. See [proposals.md](references/proposals.md#launching-architects).
+- **When `delegate`.** `--researcher` keeps the run read-only, and
+  `--assignment` lets the brief set the role and the answer. `porch` refuses
+  `--researcher` (exit 4) for a backend that cannot keep researchers
+  read-only. For such a profile, or when you need a run id, a steer or a
+  continued session, fall back to `"$PORCH" delegate -a <exact-id> --detach`:
+  full access, where only the brief forbids writes. No worker is certain to
+  have the method's skill, so the architect brief carries its core. See
+  [proposals.md](references/proposals.md#launching-architects).
 
 ## How the full workflow goes
 
-1. **Fix the task.** Save the request word for word and never edit it;
-   clarifications are separate dated entries. Record the commit and the
-   uncommitted state of every repository in scope. State who gets which result
-   under which conditions, what must change and what must still hold. Separate
-   the goal from the means the user suggested, and musts from preferences,
-   current behaviour and assumptions. Turn the qualities that matter into
+1. **Fix the task.** Save the request word for word and never edit it, with
+   what the user said about this task before the workflow began, quoted and
+   not summarised; clarifications are separate dated entries. Record the
+   commit and the uncommitted state of every repository in scope. State who
+   gets which result under which conditions, what must change and what must
+   still hold. Separate the goal from the means the user suggested, and musts
+   from preferences, current behaviour and assumptions. A must keeps the
+   user's words and says what it is for. Turn the qualities that matter into
    scenarios; never invent a number. Start `RESEARCH.md` from
    [assets/research-template.md](assets/research-template.md).
 2. **Research by questions, then check it.** Cut the unknowns into bounded
@@ -106,8 +107,10 @@ line which route you chose and why.
    evidence, disputed premises, gaps) and fill
    [assets/architect-brief.md](assets/architect-brief.md) for each architect:
    the same brief for all, with the package inlined and the research budget
-   stated. Record the status of every repository in scope, launch the
-   architects in parallel, and compare the status again when each run ends.
+   stated. Every round gets the whole brief with every must, never a delta,
+   and the brief names no options of your own. Record the status of every
+   repository in scope, launch the architects in parallel, and compare the
+   status again when each run ends.
    An architect researches what it lacks through its own cheap workers and
    lists what it found; what it cannot reach (a closed source, a decision of
    the user, an experiment that writes) comes back as a request to you. Verify
@@ -116,43 +119,75 @@ line which route you chose and why.
    that carries the original brief with the updated package, the architect's
    own proposal, the new facts and a request for the complete updated design.
    (A Codex architect run through `delegate --persist-session` continues its
-   own session with `--continue-run` instead.) Skip the round when no new fact
-   could change a design.
-4. **Compare, choose, have it checked.** First the musts: for each proposal and
-   each must, the mechanism is justified, violated, or rests on an unverified
-   premise. Drop the violators. Compare the rest on the same scenarios in a
-   table of consequences, never a score, with the trade-offs of each stated.
-   Settle a premise the choice hangs on with the smallest permitted experiment.
-   **If the choice turns on a trade-off only the user can weigh, ask now**, with
-   the table. Prefer one coherent proposal with targeted improvements; a
-   synthesis is a new candidate and must be checked as a whole. Send the chosen design to the checker with
-   [assets/checker-brief.md](assets/checker-brief.md) and give every objection
-   one outcome: fixed, tested, accepted with a reason, or rejected with a reason.
+   own session with `--continue-run` instead.) Skip the round only when no new
+   fact could change a design. A fact that counts against one design can: its
+   author answers it before it decides.
+4. **Compare, choose, have it checked.** Start from
+   [assets/comparison-template.md](assets/comparison-template.md). First the
+   musts: for each proposal and each must, the mechanism is justified,
+   violated, or rests on an unverified premise. Drop the violators. Compare
+   the rest on the same scenarios in a table of consequences, never a score,
+   with the trade-offs of each stated. **List the decisive claims**, the facts
+   that remove a candidate or separate the leaders, and weigh each one (next
+   section): it decides nothing until you have inspected its evidence
+   yourself and put the same test to every candidate, and every reason in the
+   choice cites a claim, an experiment or a decision of the user. Settle a
+   premise the choice hangs on with the smallest permitted experiment. **Ask
+   the user now**, with the table, about a fork that is theirs. Prefer one
+   coherent proposal with targeted improvements; a synthesis is a new
+   candidate and must be checked as a whole. Send the chosen design and the
+   grounds of the choice to the checker with
+   [assets/checker-brief.md](assets/checker-brief.md). Give every objection
+   one outcome (fixed, tested, accepted, rejected, escalated) with its reason
+   and what the resolution gives up. A must, a part of the scope or a
+   protection is the user's to give up, never "fixed". An objection that
+   refutes a decisive claim reopens the comparison, and a material change made
+   after the check goes back to an independent reader.
 5. **Write the specification** from
    [assets/spec-template.md](assets/spec-template.md), at the depth the task
    needs. Close the architectural decisions, leave local detail to the
    implementer, and name what sends the implementer back to you. Set the status
    and report.
 
-Tell the user in one line when a stage changes. Detail per stage:
+Tell the user in one line when a stage changes. After the comparison the line
+carries the counts: decisive claims, how many rest on evidence you inspected
+yourself, and each decision on which the architects differ. After the check:
+the objections by outcome, and what was given up. Detail per stage:
 [research.md](references/research.md), [proposals.md](references/proposals.md),
 [spec.md](references/spec.md).
 
 ## Judging the designs
 
-- **Agreement is a signal, not evidence.** Models share blind spots. No voting,
-  and no winner by the look of the document or the name of the model.
-- **You can be wrong as well.** The deciding conclusion must survive its grounds
-  and a counterexample: a concrete sequence of events, not an impression.
+- **Agreement is a signal, not evidence.** Models share blind spots, and what
+  the brief or the project's conventions suggest to all of them counts as one
+  opinion. No voting, and no winner by the look of the document or the name of
+  the model.
+- **Weigh a finding before it moves anything.** A fact just found feels
+  heavier than what nobody looked for. Ask of it: is it true at the primary
+  source, read by you; which must or scenario does it touch, and does it cross
+  the bound; is it a limit of the outside world, or ours to change, at what
+  cost and with which way round; does every other candidate, the leader
+  first, pass the same test? Then compare the cost of removing the obstacle
+  with what yielding to it gives up.
+- **A worker's claim is a lead.** An architect's fact against a design it did
+  not choose is the least checked part of its proposal. A checker's proposed
+  fix comes from a reader who knows the task only from your brief.
+- **An earlier verdict has no credit.** In a new round the previous winner is
+  one candidate: facts carry over, verdicts do not.
+- **You can be wrong as well**, and nobody checks you unless you arrange it.
+  The deciding conclusion must survive its grounds and a counterexample: a
+  concrete sequence of events, not an impression. Signs of drift: every
+  defect found belongs to a rejected design; an earlier winner wins again
+  untested; a long list of objections closed in one pass.
 - **A design that cannot name its mechanism has none.** "Uses a queue" or "is
   idempotent" is a label. Ask which conflicting history is forbidden, where the
-  decision becomes fixed, and what happens after the executor stops.
+  decision becomes fixed, and what happens after the executor stops. A named
+  mechanism is a claim as well: the setting, API or tool behind a must is read
+  at its source for the version in use.
 - **Ask of the leader "why not substantially simpler?".** A mechanism that
   cannot name the outcome it prevents or the change it makes cheaper goes.
 - **A trade-off gives up a preference, never a must.** Relaxing a must is the
-  user's decision.
-- **Architects read the same project instructions.** A choice they all share
-  because the project's conventions suggest it counts as one opinion.
+  user's decision, whatever the change is called.
 
 ## Asking the user
 
@@ -160,10 +195,15 @@ Ask when a decision that no source can settle changes the goal, the meaning the
 user sees, a required contract, material cost, acceptable risk or an
 irreversible step. Ask as soon as a fork is clear, and always look for open
 forks at two points: after the research is checked, before the architects
-start; and after the comparison, before the choice. Use the harness's question
-tool: what must be chosen, why it matters, two or three real options, your
-recommendation, the consequences and reversibility of each, and what continues
-meanwhile. Answers go into `RESEARCH.md` as dated clarifications.
+start; and after the comparison, before the choice. Two things are forks by
+definition: a decision of the base on which the architects differ, unless a
+fact you verified or a priority the user stated settles it; and giving up a
+must, a part of the scope or a protection. Ask the question that settles the
+fork: usually what a bound requires or which priority wins, rarely which
+candidate. Use the harness's question tool: what must be chosen, why
+it matters, two or three real options, your recommendation, the consequences
+and reversibility of each, and what continues meanwhile. Answers go into
+`RESEARCH.md` as dated clarifications.
 
 Never ask for a fact that can be read. A cheaper scope is a proposal to the
 user, never your silent decision. Silence does not lift a must: mark that part
@@ -204,7 +244,12 @@ blocked and continue the independent work.
 
 Judge the status against the route you chose: a checked design needs its one
 check, the full workflow needs independent designs and the check. Running out of
-budget never raises a status. `READY_FOR_IMPLEMENTATION` is not a verified
+budget never raises a status, and neither does a wish to finish.
+`READY_FOR_IMPLEMENTATION` also needs three things a reader can check: every
+decisive claim rests on evidence you inspected; every requirement of the
+request is met by the specification or changed by the user's dated decision;
+the specification matches the design that was last checked.
+`READY_FOR_IMPLEMENTATION` is not a verified
 implementation and authorises neither implementation nor release: hand the work
 on only when the user's request already includes it.
 
@@ -239,7 +284,7 @@ so whatever is not there is lost.
 | File | Read when |
 | --- | --- |
 | [research.md](references/research.md) | cutting research questions; recording claims; checking sufficiency; a contradiction between sources |
-| [proposals.md](references/proposals.md) | launching architects; follow-up rounds; comparing; synthesis; the checker's objections; a worker fails |
+| [proposals.md](references/proposals.md) | launching architects; follow-up rounds; comparing; decisive claims; synthesis; the check and audits of a part; objections; a worker fails or you drift |
 | [spec.md](references/spec.md) | writing `SPEC.md`; choosing the status; the final report; handing over |
 | [assets/researcher-brief.md](assets/researcher-brief.md), [assets/architect-brief.md](assets/architect-brief.md), [assets/checker-brief.md](assets/checker-brief.md) | briefing workers |
-| [assets/research-template.md](assets/research-template.md), [assets/spec-template.md](assets/spec-template.md) | starting the two documents |
+| [assets/research-template.md](assets/research-template.md), [assets/comparison-template.md](assets/comparison-template.md), [assets/spec-template.md](assets/spec-template.md) | starting the three documents |

@@ -30,7 +30,12 @@ section at the depth the task needs:
 
 1. **Goal, scope, versions.** The goal, what is out of scope, the starting
    versions, the user's decisions in force.
-2. **Requirements and invariants**, each with an acceptance criterion.
+2. **Requirements and invariants**, each with an acceptance criterion. Start
+   the table from the frozen requirements of `RESEARCH.md`, word for word and
+   with every item a requirement names. Each row says where the specification
+   meets it, or which dated decision of the user changed it. A requirement
+   that is missing, shorter or weaker here than there is a concession nobody
+   decided.
 3. **The chosen design.** The model, data, state, algorithms, owners and
    contracts.
 4. **The main flow and the failures that matter.** Concurrency, retries,
@@ -78,11 +83,14 @@ section at the depth the task needs:
 
 ## Changes while writing
 
-Writing the specification often exposes a gap. If a material premise, a
-contract, an invariant, the state model or the transition from the current
-system changes while writing, check the consequences before handing over, and
-repeat only the affected check. A change to the base of a design that was
-already checked makes it a new candidate.
+Writing the specification often exposes a gap, and so does resolving the
+checker's objections. If a material premise, a contract, an invariant, the
+state model, a mechanism behind a must or the transition from the current
+system changes after the check, check the consequences before handing over,
+and repeat only the affected check with an independent reader. A change to the
+base of a design that was already checked makes it a new candidate. The
+specification matches the version of the design that was last checked, or
+names each material difference and who read it.
 
 ## When the design is done
 
@@ -91,6 +99,13 @@ already checked makes it a new candidate.
   change the choice or make it inadmissible.
 - The candidates were compared under the same material conditions; the choice
   and its trade-offs can be explained.
+- Every decisive claim of the comparison rests on evidence you inspected
+  yourself, a source or the record of a test; none rests on a worker's word.
+- Every frozen requirement, with each item it names, is met by the
+  specification or was changed by the user's own dated decision: no must
+  relaxed, no part of the scope narrowed, no protection dropped on the way.
+- The specification matches the design that was last checked; each material
+  change since then went back to an independent reader.
 - The final design is consistent in state, contracts, effects and the transition
   from the current system.
 - What remains unknown may be found out during implementation without a hidden
@@ -116,7 +131,12 @@ Rules:
   afterwards to make the status fit.
 - Running out of budget, time or patience never raises a status. A good-looking
   document with an unchecked synthesis is `DRAFT`.
-- One open must with status "unverified" is enough for `NEEDS_EVIDENCE`.
+- One open must with status "unverified" is enough for `NEEDS_EVIDENCE`. So
+  is a decisive claim that nobody but a worker has read, and a test that was
+  chosen as the outcome of an objection and has not been run.
+- A must relaxed, a part of the scope narrowed or a protection dropped
+  without the user's decision is `NEEDS_USER_DECISION`, whatever the
+  objections table calls it.
 - `READY_FOR_IMPLEMENTATION` means the design is justified by analysis. It is
   not evidence about code that does not exist yet, and it authorises neither
   implementation nor release.
@@ -128,10 +148,19 @@ Lead with the result, in terms the user can judge without reading code:
 - the status and what it means for the next step;
 - the decision in a few sentences, and the main reason;
 - the alternatives rejected and what was given up;
+- every must relaxed, part of the scope narrowed and protection dropped since
+  the request, each with who decided it and when; "none" when none;
 - what was really checked, and by which means;
 - what was not verified, and which assumptions the design rests on;
 - questions that are the user's, with a recommendation each;
 - the paths of `SPEC.md` and `RESEARCH.md`, and the next permitted step.
+
+Write the report yourself from the comparison and the objections as they
+stand, in neutral words. A summary that turns a concession into a gain ("we
+removed X, which solves Y") is a defect of the report: say what X was for. A
+result claimed in the report points to a check that was really run; without
+one it is stated as planned or expected. A saving is claimed only against a
+baseline that was estimated, not against the size of the project.
 
 Say how the work was done in one or two lines: which models designed, which
 checked, how many rounds. Report cost or savings only when measured. Coordinator

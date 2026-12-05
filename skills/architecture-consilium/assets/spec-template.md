@@ -21,9 +21,12 @@ release.
 
 ## 2. Requirements and invariants
 
-| ID | Requirement or invariant | Must or preference | Acceptance criterion |
-| --- | --- | --- | --- |
-| R1 | | | |
+Start from the frozen requirements of `RESEARCH.md`, word for word, one row
+per requirement and per item it names.
+
+| ID | Requirement or invariant, as frozen | Must or preference | Acceptance criterion | Met in (section), or changed by the user's decision of DATE |
+| --- | --- | --- | --- | --- |
+| R1 | | | | |
 
 ## 3. The design
 
@@ -64,6 +67,9 @@ cancellation, overload, recovery.
 | | | | |
 
 Trade-offs accepted, and who pays each.
+
+Given up relative to the request: "nothing", or each must relaxed, part of the
+scope narrowed and protection dropped, with the user's decision and its date.
 
 ## 6. Implementation plan
 
@@ -111,5 +117,8 @@ Revisit the design when: …
 
 ## Process record
 
-Architects: … (model, researcher runs) · Checker: … · Rounds: … · Objections: N raised,
-fixed F, tested T, accepted A, rejected J (details: link).
+Architects: … (model, researcher runs) · Checker: … · Rounds: … · Decisive
+claims: N, with evidence the coordinator inspected R · Objections: N raised,
+fixed F, tested T (results linked), tests still open O, accepted A, rejected
+J, escalated E (details: link) · Design last checked: version V; material
+changes since: none, or each with who read it.

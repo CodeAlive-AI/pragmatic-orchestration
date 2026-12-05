@@ -13,11 +13,13 @@ Stages 3 and 4 in detail.
 - [Architects that work alone](#architects-that-work-alone)
 - [A guarantee by mechanism](#a-guarantee-by-mechanism)
 - [Comparing](#comparing)
+- [Decisive claims](#decisive-claims)
 - [Experiments](#experiments)
 - [Choosing and synthesising](#choosing-and-synthesising)
 - [The check](#the-check)
 - [Handling objections](#handling-objections)
 - [When a worker fails](#when-a-worker-fails)
+- [When you drift](#when-you-drift)
 
 ## The package
 
@@ -64,6 +66,22 @@ and may check or dispute them.
   for code audit then answers a design assignment as an auditor.
 - Do not write your own design before theirs are in. Reading three designs
   after committing to a fourth turns comparison into defence.
+- **The brief names no options.** A brief that asks the architects to choose
+  among constructions you listed narrows the answers to your list, and
+  whatever your options share arrives as a premise that later looks like
+  agreement. Constructions the user asked to consider go in as the user's
+  words, marked as candidates and not a closed list. Nothing they have in
+  common is settled unless a must says so. The same holds for the package: a
+  choice it treats as given comes back in every proposal. In the comparison,
+  write what all proposals share on the base and what fixes it: a must, a
+  fact you verified, or only your own material.
+- **Every round is a whole brief.** A follow-up, and a second round after the
+  requirements changed, carry the verbatim request, every clarification and
+  the full list of musts again, taken from the frozen package and not
+  retyped. A delta brief written from memory is where a must gets lost. A
+  continued session that still holds the first brief gets the full list of
+  musts again as well. The winner of an earlier round enters as one
+  candidate: verified facts carry over, verdicts do not.
 
 ## Launching architects
 
@@ -248,6 +266,14 @@ compared, in the same words: the neutral fact, its source, its limits. Never
 another architect's design, and never which architect found it. If no new fact
 could change a design, skip the round.
 
+A fact that would remove or demote a design is never skipped: the author of
+that design answers it first. The architect that brought the fact looked at
+the rival in passing; the rival's author knows where the way round is. When
+such a fact is the only news, a bounded reply is enough: send the author the
+claim in neutral words with its source, and ask for a way round and its price,
+or a concession. A whole round for every architect is for facts that could
+change the designs. Record the reply in the claim's row.
+
 How it reaches an architect depends on its run:
 
 - **A review run, and every `delegate` run but the one below,** cannot be
@@ -259,7 +285,8 @@ How it reaches an architect depends on its run:
 - **A completed Codex `delegate` run started with `--persist-session`** keeps
   its memory. Continue it: `"$PORCH" delegate -a <same-id> --continue-run
   "$RUN_A" --detach --name design-a-2 --prompt-file FILE`, where the file holds
-  the new facts, what changed in the package, and the request below.
+  the new facts, what changed in the package, the full list of musts in force,
+  and the request below.
 
 The request is the same in both cases: "Give your complete design again,
 updated for these facts, and list what changed and why; or say why it stands
@@ -299,6 +326,11 @@ a shell, held by the contract. Never use `delegate` under this requirement. If
 it leaves fewer model families than the route calls for, tell the user.
 
 ## Comparing
+
+Work in a copy of [comparison-template.md](../assets/comparison-template.md):
+its empty cells are the questions you still owe. Write the cells in neutral
+words. "Honest", "brittle", "decisively" and an exclamation mark are a verdict
+placed before the argument.
 
 Normalise the proposals first: the same requirements, inputs, load and
 transition conditions. Make differing assumptions explicit before comparing
@@ -341,6 +373,49 @@ cheaper.
 Judge elegance by the method: few independent concepts, special cases that
 disappear, a change path that is easy. The neatest document is not the neatest
 design.
+
+## Decisive claims
+
+A decisive claim is a fact that removes a candidate, demotes it or separates
+the leaders. The usual one says that a platform, a tool or a library cannot do
+what a design needs. It arrives cited and confident in the proposal of an
+architect that chose otherwise, and it is the least checked part of that
+proposal: its author researched its own design in depth and the rival in
+passing. A fact just found also feels heavier than everything nobody looked
+for. So every decisive claim gets a row in section 3 of the comparison and is
+weighed before it decides. The columns are the questions:
+
+- **Evidence you inspected.** A locator copied from a proposal records the
+  architect's reading. An outside claim (an operating system limit, a driver,
+  a compiler flag, a licence) is checked like a claim about the code: in the
+  primary documentation or the tracker, for the version in use, with the
+  date. A test counts when you have looked at its record: the inputs, the
+  result, the limits. A row without evidence of your own decides nothing.
+- **The bound as written.** Hold the fact against the requirement's own
+  words. A ceiling of 60 against a bound written as "60 to 120" neither
+  breaks the requirement nor meets it until it is clear what the bound asks
+  for. That is a short question to the user, asked before the fact removes
+  anyone.
+- **Way round.** Look for it before the claim counts, and get the answer of
+  the affected design's author in the
+  [follow-up round](#the-follow-up-round).
+- **Ours to change.** A platform that cannot do something is a constraint. A
+  piece of our own code, plan or tooling that stands in the way is a cost:
+  the change, its verification, its upkeep. Price the obstacle and what
+  yielding to it gives up side by side.
+- **The same test on the others.** A criterion put to one candidate only
+  measures your search, not the candidates. Phrase the test by what it must
+  show, and put it to the leader first: "is the real application exercised
+  end to end on the target platform" is a test; "has a test driver" and "has
+  a headless suite" are two different answers to it.
+
+Every elimination and every reason in the choice cites a row, an experiment
+or a dated decision of the user. A preference that appears only in the
+consequences table or in free text has not been weighed.
+
+A claim that fails a row stays in the table as an open question. When it is
+the only thing that separates the leaders, it is what to find out next, or a
+fork for the user.
 
 ## Experiments
 
@@ -388,6 +463,37 @@ what the synthesis changed. The checker judges the whole design on the scenarios
 that matter, with extra attention to the changed joints. A local check of a
 borrowed fragment is not enough when the shared invariant has changed.
 
+The checker also gets the grounds of the choice: sections 1 to 6 of the
+comparison, with the rejected candidates and the decisive claims. Everyone
+else in this workflow is checked by you; your comparison is checked here or
+nowhere. The brief asks whether each claim that removed or demoted a
+candidate is true at its source, whether a way round exists, and whether the
+chosen design passes the same test.
+
+The design text you send says what each consequential mechanism is for, build
+settings included: the must, the scenario or the cost it serves. A checker
+that is not told why a mechanism exists will take it for an optimisation and
+propose deleting it. The stated purpose shows what its removal puts at risk;
+it does not show that the mechanism works. A mechanism behind a must is a
+claim like any other: the setting, API or tool it relies on is read at its
+primary source for the version in use, by its author, the checker or you. A
+flag copied from one proposal into the next can be one the toolchain no
+longer has.
+
+The checker reads the rejected designs in their authors' words: paste the
+Decision section of each, and the author's reply to every claim against it.
+Your summary of a design you rejected is the weakest account of it.
+
+### Audits of a part
+
+When the user asks for audits by section, or the design is too large for one
+reader, use the same [checker-brief.md](../assets/checker-brief.md) for each
+part, with the part named as its scope: it still carries the verbatim request,
+the full list of musts and the purpose of every consequential mechanism in
+the audited part. An auditor that sees one section and no musts improves that
+section at the expense of the rest. Audits of parts add to the check of the
+whole design and of the choice; they do not replace it.
+
 The checker works alone and read-only through plain `review ask`, without
 `--researcher` and `--assignment`: the role of an independent adviser and the
 five answer headings are set by `porch`, and its brief already maps the report
@@ -413,6 +519,46 @@ Each objection gets exactly one outcome, recorded with its reason:
 | Test | A material hypothesis that an experiment or a reading can settle |
 | Accept | A real trade-off that is admissible; say why |
 | Reject | Refuted, duplicate or immaterial; say why |
+| Escalate | No acceptable resolution keeps every must, the agreed scope and the protections: the user decides what to give up, and the status waits |
+
+Before an outcome is written, say what the resolution gives up:
+
+- **Nothing.** A real fix.
+- **A mechanism.** Name the must or scenario it served and show that it still
+  holds without the mechanism. If it does not, the objection is not resolved.
+  Replacing a mechanism with another that keeps the same protection is a
+  design decision and yours. A mechanism found absent or without effect in
+  the version in use protected nothing: the promise it was written for is
+  open until another mechanism is shown to keep it, and the user is told
+  that the earlier design overstated it.
+- **A must, a part of the scope, a protection, an accepted risk.** Escalate.
+  "Fixed", "scoped out", "deferred", "removed as dead" and "clarified" are
+  not names for a decision that belongs to the user. To see a concession you
+  did not notice, hold the result against the requirements as frozen, item
+  by item: the specification's requirements table starts from them.
+
+An objection is a claim, and a checker's "Resolve" line is a suggestion from a
+reader who knows the task only from your brief. Weigh it like a
+[decisive claim](#decisive-claims): read the source, ask whether the obstacle
+is ours to change and at what cost, and compare that cost with what the
+proposed resolution gives up. A small rewrite of our own code that keeps a
+protection is usually the cheaper side.
+
+An objection that refutes a decisive claim reopens the comparison. Correct
+the row; if the claim removed or demoted a candidate, compare again before
+going on, and write the result next to the row. Editing the wording of the
+specification while the table still says what was refuted leaves the choice
+standing on nothing.
+
+You dispose of the objections alone, so the result is unchecked again. A
+resolution that drops or replaces a mechanism behind a must, changes the base
+or changes the winner goes back to an independent reader: that change and the
+requirements it touches, not the whole design. The journal holds the version
+of the design that was last checked; the specification must match it or name
+each material difference and who read it.
+
+"Test" is an outcome only with its result linked. A test still to run is an
+open unknown, and the status says so.
 
 A counterexample that depends on a disputed assumption becomes a check of that
 assumption. New matters of taste do not open another round. If several fixes do
@@ -435,3 +581,18 @@ Apply `review-acceptance.md` of `pragmatic-orchestration` when judging findings.
 | The repository differs from the snapshot after a run | An architect wrote despite the brief | Show the user the difference and the run; neither revert nor accept it yourself |
 | An architect starts more researchers than its budget | The limit was read as advice: `porch` does not count the runs | Stop the run and start it again with the budget restated; a `delegate` run gets one steer first and is cancelled if it continues |
 | `porch` exits `4` on `--researcher` | The backend cannot keep researchers read-only, or no named profile is reachable from it | Name a profile of the architect's own backend; otherwise the fallback or an architect that works alone |
+
+## When you drift
+
+The coordinator fails as well, and nobody watches it. These signs can be read
+off the files.
+
+| Sign | Likely cause | Response |
+| --- | --- | --- |
+| The winner of an earlier round, or the design you leaned to, wins again | Anchoring | Put to it every test that removed the others; make sure the checker gets the grounds of the choice |
+| Every defect in the table belongs to a rejected design | The search ran one way | Run the same search on the leader, defect by defect |
+| A decisive claim has a locator that you never opened | A worker's reading was recorded as yours | Read it; until then it decides nothing |
+| A reason in the choice cites no claim, experiment or decision | The preference was never weighed | Give it a row, or drop it |
+| A long list of objections was closed as fixed in one pass | Closing the list became the goal | For each: what does the resolution give up? |
+| A requirement reads weaker in the specification than in the request, or a named item is gone | A must was relaxed on the way | Restore it, or escalate |
+| The table or the report praises one design and scorns another | The verdict came before the argument | Rewrite in neutral words and see whether the argument still stands |

@@ -21,8 +21,9 @@ release.
 
 ## 2. Requirements and invariants
 
-Start from the frozen requirements of `RESEARCH.md`, word for word, one row
-per requirement and per item it names.
+Copy the frozen requirements: one row per requirement, under its own ID and
+word for word; the acceptance criterion covers every item it names.
+`check_requirements.py` of the skill compares this table with the frozen one.
 
 | ID | Requirement or invariant, as frozen | Must or preference | Acceptance criterion | Met in (section), or changed by the user's decision of DATE |
 | --- | --- | --- | --- | --- |

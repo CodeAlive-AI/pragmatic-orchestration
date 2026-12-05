@@ -146,8 +146,12 @@ line which route you chose and why.
 5. **Write the specification** from
    [assets/spec-template.md](assets/spec-template.md), at the depth the task
    needs. Close the architectural decisions, leave local detail to the
-   implementer, and name what sends the implementer back to you. Set the status
-   and report.
+   implementer, and name what sends the implementer back to you. Its
+   requirements are the frozen ones, row for row and word for word: run
+   `python3 SKILL_DIR/scripts/check_requirements.py PACKAGE SPEC.md`
+   (`SKILL_DIR` is this file's directory, `PACKAGE` the frozen package in
+   force) until it exits `0`, whatever the status. Then set the status and
+   report.
 
 Tell the user in one line when a stage changes. After the comparison the line
 carries the counts: decisive claims, how many rest on evidence you inspected
@@ -288,3 +292,4 @@ so whatever is not there is lost.
 | [spec.md](references/spec.md) | writing `SPEC.md`; choosing the status; the final report; handing over |
 | [assets/researcher-brief.md](assets/researcher-brief.md), [assets/architect-brief.md](assets/architect-brief.md), [assets/checker-brief.md](assets/checker-brief.md) | briefing workers |
 | [assets/research-template.md](assets/research-template.md), [assets/comparison-template.md](assets/comparison-template.md), [assets/spec-template.md](assets/spec-template.md) | starting the three documents |
+| [scripts/check_requirements.py](scripts/check_requirements.py) | comparing the requirements of `SPEC.md` with the frozen ones |

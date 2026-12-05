@@ -21,7 +21,7 @@ explicitly requests one.
 ## Naming
 
 - Skill names: `pragmatic-orchestration`, `coordinator-mode`, `stale-data-cleanup`, `architecture-consilium`, `remote-agents` (SKILL.md frontmatter, directory, state dirs).
-- CLI name: `porch` (`scripts/porch`, `scripts/porch.cmd`); remote-agents has no CLI of its own, its entry point is `scripts/host.sh`; coordinator-mode has one helper, `scripts/coordinator_mode.py`; stale-data-cleanup has three: `scripts/disk_map.py` (scan, query, diff, reconcile, trend, rotate) and `scripts/apply_removals.py` (the guarded removal step), both single-file standard-library Python that must keep working when piped over ssh, and `scripts/observe.py` (the scheduled read-only observer; it runs locally and pipes `disk_map.py` to remote machines); architecture-consilium has no script: its architects run through `porch review ask --researcher <cheap-profile> --assignment` (read-only; they may start read-only researchers and nothing else), with `porch delegate` as the fallback where porch refuses that flag, its checker and the coordinator's researchers through plain `porch review ask`; its roles are coordinator, researcher, architect and checker.
+- CLI name: `porch` (`scripts/porch`, `scripts/porch.cmd`); remote-agents has no CLI of its own, its entry point is `scripts/host.sh`; coordinator-mode has one helper, `scripts/coordinator_mode.py`; stale-data-cleanup has three: `scripts/disk_map.py` (scan, query, diff, reconcile, trend, rotate) and `scripts/apply_removals.py` (the guarded removal step), both single-file standard-library Python that must keep working when piped over ssh, and `scripts/observe.py` (the scheduled read-only observer; it runs locally and pipes `disk_map.py` to remote machines); architecture-consilium has one helper, `scripts/check_requirements.py` (compares the requirements table of a specification with the frozen one; it reads two Markdown files and writes nothing), and no script that runs workers: its architects run through `porch review ask --researcher <cheap-profile> --assignment` (read-only; they may start read-only researchers and nothing else), with `porch delegate` as the fallback where porch refuses that flag, its checker and the coordinator's researchers through plain `porch review ask`; its roles are coordinator, researcher, architect and checker.
 - Environment variables: `PORCH_*` for orchestration; `REMOTE_AGENTS_*` for the host skill; `COORDINATOR_MODE_HOME` for the coordinator's state root (default `~/.local/state/coordinator-mode`).
 - Historical name of the orchestration skill and its CLI: `agents-consilium` / `consilium` — do not reintroduce it for them. `architecture-consilium` is a different skill, named by the owner on 2026-11-21; the bare `consilium` stays unused.
 
@@ -52,6 +52,14 @@ developing:
 python3 skills/stale-data-cleanup/scripts/tests/test_disk_map.py -v
 python3 skills/stale-data-cleanup/scripts/tests/test_apply_removals.py -v
 python3 skills/stale-data-cleanup/scripts/tests/observe_test.py -v
+```
+
+`architecture-consilium` has one helper and one test file; the last test fails
+when the research or specification template loses the table shape the helper
+reads:
+
+```bash
+python3 skills/architecture-consilium/scripts/tests/test_check_requirements.py -v
 ```
 
 ## Versioning and releases

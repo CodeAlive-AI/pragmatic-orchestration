@@ -30,12 +30,30 @@ section at the depth the task needs:
 
 1. **Goal, scope, versions.** The goal, what is out of scope, the starting
    versions, the user's decisions in force.
-2. **Requirements and invariants**, each with an acceptance criterion. Start
-   the table from the frozen requirements of `RESEARCH.md`, word for word and
-   with every item a requirement names. Each row says where the specification
-   meets it, or which dated decision of the user changed it. A requirement
-   that is missing, shorter or weaker here than there is a concession nobody
-   decided.
+2. **Requirements and invariants**, each with an acceptance criterion. Copy
+   the frozen requirements: one row per requirement, under its own ID and
+   word for word, with an acceptance criterion that covers every item it
+   names. Each row says where the specification meets it, or
+   which dated decision of the user changed it; a requirement the user
+   dropped keeps its row. A requirement that is missing, shorter or weaker
+   here than there is a concession nobody decided. Compare the table with
+   the frozen one when the specification is written, whatever its status:
+
+   ```bash
+   python3 SKILL_DIR/scripts/check_requirements.py PACKAGE SPEC.md
+   ```
+
+   `SKILL_DIR` is the directory of `SKILL.md`. `PACKAGE` is the frozen
+   package in force, the file the architects last received: `RESEARCH.md`
+   keeps changing and is the reference only on a route that froze no
+   package. The script exits `1` and prints each requirement that is
+   missing, reworded or no longer marked as a must, unless its row says
+   "changed by the user's decision of YYYY-MM-DD"; it exits `2` when it
+   found no table to compare. Run it until it exits `0`. The rows it marks
+   `CHANGED` cite a decision: check each against the record and name it in
+   the report. It compares the two tables and nothing else: where a
+   requirement is met, and whether it is met, stays yours to judge.
+   Invariants the design adds get rows of their own.
 3. **The chosen design.** The model, data, state, algorithms, owners and
    contracts.
 4. **The main flow and the failures that matter.** Concurrency, retries,

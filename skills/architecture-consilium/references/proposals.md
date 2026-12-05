@@ -26,7 +26,8 @@ Stages 3 and 4 in detail.
 Every architect gets one frozen version of the same package:
 
 - the original request word for word, and every clarification in force;
-- the requirements, the musts, and the quality scenarios;
+- the requirements, as the table of `RESEARCH.md` word for word (the
+  specification is compared with it at the end), and the quality scenarios;
 - a short map of the system: flows, boundaries, owners of data, consumers;
 - the decisive evidence with locators;
 - the disputed premises and the known gaps;
@@ -274,6 +275,11 @@ claim in neutral words with its source, and ask for a way round and its price,
 or a concession. A whole round for every architect is for facts that could
 change the designs. Record the reply in the claim's row.
 
+A reply counts by what it cites: the passage read, the version, a test. A
+model gives way to a confident statement whether or not the statement is true,
+so an author that only agrees has confirmed nothing, and the claim still needs
+evidence you inspected.
+
 How it reaches an architect depends on its run:
 
 - **A review run, and every `delegate` run but the one below,** cannot be
@@ -288,10 +294,11 @@ How it reaches an architect depends on its run:
   the new facts, what changed in the package, the full list of musts in force,
   and the request below.
 
-The request is the same in both cases: "Give your complete design again,
-updated for these facts, and list what changed and why; or say why it stands
-unchanged." A whole document is needed, because the comparison and the checker
-work on whole designs.
+The request is the same in both cases: "For each new fact say what you read
+at its source, or that you could not reach it, before you change the design
+for it. Give your complete design again, updated for these facts, and list
+what changed and why; or say why it stands unchanged." A whole document is
+needed, because the comparison and the checker work on whole designs.
 
 One follow-up round is the default. A second is justified by a fact that changes
 admissibility. Compare proposals on agreed inputs; a local update does not
@@ -391,6 +398,11 @@ weighed before it decides. The columns are the questions:
   primary documentation or the tracker, for the version in use, with the
   date. A test counts when you have looked at its record: the inputs, the
   result, the limits. A row without evidence of your own decides nothing.
+  When a researcher looks it up, ask the bare question ("what does X do in
+  version V, and where is that written?"): not who stated the claim, not the
+  design it counts against, not the answer you expect, and in the brief's
+  "matters because" line the capability in question, never the candidate at
+  stake. A reader that is told the verdict tends to return it.
 - **The bound as written.** Hold the fact against the requirement's own
   words. A ceiling of 60 against a bound written as "60 to 120" neither
   breaks the requirement nor meets it until it is clear what the bound asks

@@ -1,7 +1,7 @@
 {
   "retrieved_on": "2026-10-30",
   "source": "https://opencode.ai/inference/go/v1/models",
-  "variants_source": "Historical catalog snapshot; verify variants against the current OpenCode 2 catalog",
+  "variants_source": "Historical CLI snapshot plus provider catalog additions verified on 2026-12-07",
   "models": [
     {
       "id": "beam-free",
@@ -71,6 +71,15 @@
     {
       "id": "glm-5.3-flash",
       "name": "GLM-5.3-Flash",
+      "variants": [
+        "low",
+        "high",
+        "max"
+      ]
+    },
+    {
+      "id": "glm-5.4",
+      "name": "GLM-5.4",
       "variants": [
         "low",
         "high",
@@ -238,6 +247,15 @@
         "low",
         "medium",
         "xhigh"
+      ]
+    },
+    {
+      "id": "subq-savant-1.4-free",
+      "name": "SubQ Savant 1.4 Free",
+      "variants": [
+        "low",
+        "high",
+        "max"
       ]
     },
     {

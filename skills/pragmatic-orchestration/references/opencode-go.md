@@ -1,12 +1,12 @@
 # OpenCode Go profiles
 
 The model and variant snapshot was captured on 2026-10-30 from the [Go catalog](https://opencode.ai/inference/go/v1/models). Catalog entries and variants can change; verify the selected model in OpenCode 2 before use.
-The 28 current tool-capable Go models have explicit profiles in `config.example.json`.
+The October snapshot covers 28 tool-capable models. GLM-5.4 and SubQ Savant 1.4 Free were added from the Go catalog on 2026-12-07.
 The [Go documentation](https://opencode.ai/v2/docs/console/go/) describes availability and workspace settings.
 
 For each model ID below, the Porch profile is `opencode-go-<model-id>` and
 the native OpenCode model is `opencode-go/<model-id>`. Profiles select the
-highest reasoning variant exposed by the verified CLI; `none` means omit
+highest reasoning variant verified in the CLI or Go catalog; `none` means omit
 the variant when that model has no selectable reasoning levels.
 `OPENCODE_EFFORT` overrides the profile for one invocation.
 
@@ -20,6 +20,7 @@ the variant when that model has no selectable reasoning levels.
 | GLM-5.2 | `glm-5.2` | `max` |
 | GLM-5.3 | `glm-5.3` | `max` |
 | GLM-5.3-Flash | `glm-5.3-flash` | `max` |
+| GLM-5.4 | `glm-5.4` | `max` |
 | GPT-5.6 Luna | `gpt-5.6-luna` | `max` |
 | GPT-6 Luna | `gpt-6-luna` | `max` |
 | Grok 4.7 | `grok-4.7` | `xhigh` |
@@ -40,6 +41,7 @@ the variant when that model has no selectable reasoning levels.
 | Qwen3.8 Flash | `qwen3.8-flash` | `xhigh` |
 | Qwen3.8 Max | `qwen3.8-max` | `xhigh` |
 | Step 5 Preview | `step-5-preview` | `high` |
+| SubQ Savant 1.4 Free | `subq-savant-1.4-free` | `max` |
 
 ## Usage
 
@@ -57,9 +59,9 @@ from `config.example.json` into that config. A user-local config takes precedenc
 over the example. Go workspace privacy and regional settings can restrict a
 listed model; OpenCode reports those provider errors directly.
 
-The public API supplies model IDs; the CLI supplies supported variants.
-They are recorded separately because some CLI variants, such as MiniMax M3
-`thinking` and LongCat-2.0 `high`, are not enumerated by the public API.
+The public API supplies model IDs and can list reasoning variants.
+The CLI also exposes variants that the public API may omit, such as MiniMax M3
+`thinking` and LongCat-2.0 `high`.
 The offline catalog snapshot is in `scripts/tests/fixtures/opencode-go-models.json`.
 Regression coverage checks catalog profiles, review/delegate argv, steerable
 HTTP payloads and representative end-to-end CLI calls with fake backends.

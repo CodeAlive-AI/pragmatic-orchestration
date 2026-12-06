@@ -339,6 +339,14 @@
       "role": "analyst",
       "label": "OC-Go GLM-5.3-Flash"
     },
+    "opencode-go-glm-5.4": {
+      "enabled": false,
+      "backend": "opencode",
+      "model": "opencode-go/glm-5.4",
+      "role": "specialist",
+      "effort": "max",
+      "label": "OC-Go GLM-5.4"
+    },
     "opencode-go-gpt-5.6-luna": {
       "enabled": false,
       "backend": "opencode",
@@ -474,6 +482,14 @@
       "effort": "xhigh",
       "role": "analyst",
       "label": "OC-Go Qwen3.8 Max"
+    },
+    "opencode-go-subq-savant-1.4-free": {
+      "enabled": false,
+      "backend": "opencode",
+      "model": "opencode-go/subq-savant-1.4-free",
+      "role": "specialist",
+      "effort": "max",
+      "label": "OC-Go SubQ Savant 1.4 Free"
     },
     "opencode-go-step-5-preview": {
       "enabled": false,

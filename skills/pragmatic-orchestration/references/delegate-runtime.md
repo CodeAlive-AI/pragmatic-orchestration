@@ -427,7 +427,8 @@ OpenCode's server is loopback-only with redirect revalidation and per-run Basic 
 
 Porch asks OpenCode for its database path and coordinates server startup across its
 own processes per database directory, then releases the lock as soon as the server
-is ready. Sessions execute in parallel. If another startup holds the lock for
+is ready. Porch imposes no fixed limit on concurrent OpenCode sessions. If another
+startup holds the lock for
 more than two minutes, the waiting run fails with an explicit timeout.
 Unrelated OpenCode clients do not participate in this lock; concurrent first-time
 database migration by those clients is outside this guarantee. Forced termination

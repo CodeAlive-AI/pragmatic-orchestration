@@ -63,7 +63,8 @@ printf '{"hook_event_name":"SessionStart","session_id":"%s"}' "$CLAUDE_CODE_SESS
 ## Guard
 
 A summary can drop the roster where no hook restores it (Antigravity has no
-compaction event), and shorthand such as "DeepSeek reviewer" can then lead to a
+compaction event, which is one reason it is not supported as the coordinator's
+harness), and shorthand such as "DeepSeek reviewer" can then lead to a
 different profile. The guard enforces the roster at the one point every launch
 passes through: `scripts/coordinator_mode.py guard` runs as a PreToolUse hook on
 shell commands.

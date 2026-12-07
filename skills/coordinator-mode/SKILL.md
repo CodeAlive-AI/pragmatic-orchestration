@@ -1,6 +1,6 @@
 ---
 name: coordinator-mode
-description: "Switch this session into Coordinator Mode: a long-lived role that plans, designs verification, delegates implementation to cheaper executors, accepts results on evidence, and keeps a journal that survives context compaction. Use only when the user explicitly turns Coordinator Mode on or asks to resume it (\"coordinator mode\", \"orchestrator mode\", \"режим координации\"). Not for one-off delegation or reviews (use pragmatic-orchestration), and never for a delegated worker."
+description: "Switch this session into Coordinator Mode: a long-lived role that plans, designs verification, delegates implementation to cheaper executors, accepts results on evidence, and keeps a journal that survives context compaction. Use only when the user explicitly turns Coordinator Mode on or asks to resume it (\"coordinator mode\", \"orchestrator mode\", \"режим координации\"). Not for one-off delegation or reviews (use pragmatic-orchestration), and never for a delegated worker. Not compatible with Antigravity as the coordinator's harness."
 disable-model-invocation: true
 ---
 
@@ -15,6 +15,16 @@ before you do anything else.** A summary keeps the gist of the work and loses th
 role; a coordinator who forgets the role starts implementing, and the reason for
 this mode is gone. Keep the capsule from [Memory](#memory-that-survives-compaction)
 in every summary and handoff you write.
+
+> **Antigravity is not compatible with Coordinator Mode as the coordinator's
+> harness.** It has no compaction hook, and its compaction summary keeps only
+> the user's requests, so the role, the capsule and the roster are lost again
+> and again; its plan mode hands the plan to its own execution model in this
+> same session, which implements instead of delegating. If this session runs in
+> Antigravity (`agy`, the Antigravity app or IDE), say so to the user before
+> turning the mode on and suggest running the coordinator in Claude Code or
+> Codex. Go on only if the user insists after the warning. Antigravity stays a
+> good executor through `porch` (`agy-*` profiles).
 
 ## The role
 
@@ -72,10 +82,7 @@ as the signal that an assignment was cut badly, and fix the assignment.
 
 Your context is also your memory. Reading code, running builds and editing fill
 it within the hour, and every compaction loses detail: the roster, the decisions,
-the runs already done. When the harness carries out your plan with its own
-execution model in this session (Antigravity's plan mode), write each step as a
-dispatch, supervision or acceptance step; a step that edits product code is an
-assignment for an executor, or the execution model will implement it here.
+the runs already done.
 
 ## Entering the mode
 
@@ -117,8 +124,8 @@ assignment for an executor, or the execution model will implement it here.
 
    `SKILL_DIR` is the directory of this file. Pass `--journal /absolute/file.md`
    instead of `--project/--task` for a journal kept in a plan file. Where the
-   harness exports no session id (Antigravity), pass `--session` with the
-   conversation id. A new journal for the next epic of the same work starts
+   harness exports no session id (Antigravity, after the warning above), pass
+   `--session` with the conversation id. A new journal for the next epic of the same work starts
    with `--predecessor /absolute/old-journal.md`, which copies the roster
    verbatim; never retype it from memory.
 

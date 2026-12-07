@@ -56,7 +56,7 @@ For planning, use Astra medium+ or Fable, guided by the `code-that-fits-in-your-
 - **Verification by design.** The coordinator checks that a fast, deterministic feedback loop exists before scaling out, decides which scenarios are checked and at which level, and can offload first-pass diff/test auditing on parallel waves to a dedicated read-only verifier while keeping final acceptance.
 - **Workflow & dev-infra improvement.** When recurring dev-infra, environment, verification or tooling friction slows the team, the coordinator diagnoses it and proposes a bounded fix to the user for approval rather than working around it repeatedly.
 
-Turn it on explicitly: `/coordinator-mode` in Claude Code, `$coordinator-mode` in Codex. See [skills/coordinator-mode/SKILL.md](skills/coordinator-mode/SKILL.md).
+Turn it on explicitly: `/coordinator-mode` in Claude Code, `$coordinator-mode` in Codex. Antigravity is not compatible as the coordinator's harness (no compaction hook, and its summaries and plan mode lose the role); it remains available as an executor through `porch`. See [skills/coordinator-mode/SKILL.md](skills/coordinator-mode/SKILL.md).
 
 ## Stale Data Cleanup
 

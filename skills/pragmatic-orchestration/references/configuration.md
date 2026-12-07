@@ -92,24 +92,25 @@ Non-empty environment values override profile model/effort for one invocation:
 
 The enabled `codex` profile uses `gpt-6.2-sol` at `high` effort, and the enabled
 `codex-gpt-6-luna` profile uses `gpt-6-luna` at `low` effort.
-The opt-in `codex-gpt-6.1-sol` profile selects the same GPT-6.1 Sol model and
-`high` effort explicitly in review and delegate. If you maintain a user-local
-`config.json` or `PORCH_CONFIG`, copy this profile from `config.example.json`
-to make the new id available there; user configurations are not merged with
-the shipped example. The model id is documented in the
-[official Codex model guide](https://developers.openai.com/codex/models#gpt-6.1-sol).
+User configurations are not merged with the shipped example: copy a profile
+from `config.example.json` into a user-local `config.json` or `PORCH_CONFIG` to
+use it there.
 The opt-in `codex-gpt-6.1-terra` profile uses `gpt-6.1-terra` at `xhigh`
 effort for review and delegate. `CODEX_EFFORT` overrides this default.
 It requires Codex CLI 0.159.0 or later; see the
 [official OpenAI model guide](https://learn.chatgpt.com/docs/models).
-Copy this profile into existing user-local configs to make the new id available.
-The opt-in `codex-gpt-6-astra` profile retains `gpt-6-astra` at `high` effort. Astra accepts
-`low`, `medium`, `high`, `xhigh`, and `max`; it does not accept `none`.
 The opt-in `codex-gpt-6.2-sol` and `codex-gpt-6.2-astra` profiles use
 `gpt-6.2-sol` and `gpt-6.2-astra` at `high` effort for review and delegate
 (both ids and the `low`/`medium`/`high`/`xhigh`/`max`/`ultra` levels verified
 with `codex debug models` on Codex CLI 0.169.0). `CODEX_EFFORT` overrides the
-effort. `codex-gpt-6.2-sol` selects the same model as the default `codex`; `codex-gpt-6.2-astra` is disabled by default. The default `codex` moved from GPT-6.1 Sol to GPT-6.2 Sol in 5.15.0 (`codex-gpt-6.1-sol` keeps the old one). Copy them into existing user-local configs to make the new ids available. The
+effort. `codex-gpt-6.2-sol` selects the same model as the default `codex`; `codex-gpt-6.2-astra` is disabled by default. Astra does not accept `none`.
+Since 5.31.0 the example ships only the current model of each line; superseded
+profiles (GPT-5.6, GPT-6 Sol and Astra, GPT-6.1 Sol, Grok 4.5, SWE-2, Gemini 3.8
+Flash, Gemini 4 Argon and the older OpenCode Go models) are gone. An older model
+still runs with `CODEX_MODEL`, `OPENCODE_MODEL` and the other overrides above, or
+with a profile in a user-local config. The Gemini CLI and Cursor CLI backends
+ship no profile; add one with `"backend": "gemini-cli"` or `"cursor-cli"` to use
+them. The
 default Claude Code profile, `claude-opus`, uses `opus` at
 `medium` effort. `claude-code` is a disabled alias with the same model and
 effort. The opt-in `claude-fable` and `claude-sonnet` profiles use `fable` and
@@ -119,18 +120,12 @@ can resolve to different versions depending on provider, CLI version, and
 configuration. Fable 5.2 requires Claude Code 2.1.321 or later. Existing
 user-local configurations are not merged with the example: update their model
 fields and add `claude-haiku` to adopt these profiles.
-The opt-in `opencode-go-gemini-4-argon-contributor` profile uses
-`opencode-go/gemini-4-argon-contributor` with `high` effort for review and
-delegate. Select it with `-a opencode-go-gemini-4-argon-contributor`.
-The captured catalog exposes `low`, `medium`, and `high` variants; `OPENCODE_EFFORT`
-overrides the default. Copy this profile into an existing user-local config
-to use the new id. OpenCode Go lists this as Gemini 4 Argon **Contributor**:
-prompts and completions may be used to train Google models, and it is not ZDR.
-See the [Go catalog and privacy terms](https://dev.opencode.ai/v2/docs/console/go/).
-
-The [current OpenCode Go profiles](opencode-go.md) include GLM-5.4 and SubQ Savant 1.4 Free, both with the `max` reasoning variant.
-Use `-a opencode-go-<model-id>` for an exact model. The new profiles are opt-in;
-copy them from `config.example.json` when maintaining an existing local config.
+The [OpenCode Go profiles](opencode-go.md) cover the current flagship and
+fast model of each lab (DeepSeek, GLM, Kimi, Qwen, MiniMax) plus Muse Spark and
+SubQ Savant, each at its top reasoning variant. Use `-a opencode-go-<model-id>`
+for an exact model. Kimi K3.1 Pro is in the default review pool; the others are
+opt-in. The generic `opencode` profile runs GLM-5.4. Other catalog models run
+with `OPENCODE_MODEL` or a profile in a user-local config.
 
 The disabled-by-default `opencode-go-muse-spark-1.3-contributor` and
 `opencode-go-deepseek-v4.1-flash` profiles use the OpenCode Go catalog at
@@ -143,7 +138,7 @@ used for model training, the service is not zero-data-retention, and availabilit
 is region-limited. Check the current OpenCode Go terms before reviewing sensitive
 repositories because catalog and privacy terms can change.
 
-Devin's default model is SWE-2.1 (`devin`); the SWE-2 and SWE-2 Flash profiles (`devin-swe-2`, `devin-swe-2-flash-max`) remain selectable for the older generation. SWE-2.1 is free on the owner's paid plan through 2026-12-08 and discounted through 2027-01-30; SWE-2 and SWE-2 Flash stay free beyond that. The `devin-gemini-4-*` profiles are labelled "only when Devin is named" and are chosen only when the user asks for that model through Devin; otherwise Gemini 4 runs through Antigravity ([routing](model-routing.md#harness-for-a-named-model)).
+Devin's default model is SWE-2.1 (`devin`); `devin-swe-2-flash-max` keeps SWE-2 Flash, the cheap tier. SWE-2.1 is free on the owner's paid plan through 2026-12-08 and discounted through 2027-01-30; SWE-2 Flash stays free beyond that. Devin's other models (Gemini 4 and the rest of `devin models`) ship no profile: select one with `DEVIN_MODEL` only when the user asks for that model through Devin; otherwise Gemini 4 runs through Antigravity ([routing](model-routing.md#harness-for-a-named-model)).
 
 The disabled-by-default `devin` profile uses Devin CLI's `swe-2-1-xhigh` model (SWE-2.1
 at xhigh effort; the family also has `swe-2-1-low`, `swe-2-1-medium`, `swe-2-1`,
@@ -161,23 +156,14 @@ text. Review runs `devin acp --agent-type review`, an agent with no write/edit
 tools; yolo delegate runs the default agent type under `session/set_mode
 bypass`. The helper strips inherited `ACP_BACKEND` from the child environment.
 
-The opt-in `devin-gemini-4-argon` profile selects Gemini 4 Argon with `high`
-effort for review and delegate through the same ACP paths. Its exact Devin model
-id is `gemini-4-argon-high`; do not use the OpenCode Go Contributor id here.
-Verified with `devin models list` on CLI 3000.11.92, which also lists
-`gemini-4-argon-low` and `gemini-4-argon-medium`. Use `DEVIN_MODEL` with an
-exact model id to override it; there is no separate Devin effort flag.
-Copy this profile into existing user-local configs to select the new id.
-
-The opt-in `agy-gemini-4-argon` and `agy-gemini-3.8-flash` profiles run Google's
-Antigravity CLI with the `gemini-4-argon` and `gemini-3.8-flash` model families
-at `high` effort. Antigravity keeps model and thinking level separate: one-shot
-runs pass `--model FAMILY --effort LEVEL`, and steerable runs set the `model`
-and `thought_level` session options over ACP. `agy models` lists the suffixed
-ids (`gemini-4-argon-low|medium|high`, `gemini-3.8-flash-low|medium|high`), and
-a suffixed id also works as `model` with an empty `effort`. Gemini 4 Argon needs
-a paid Google AI plan; Gemini 3.8 Flash is on every plan. An unknown model or
+The `agy-*` profiles run Google's Antigravity CLI. Antigravity keeps model and
+thinking level separate: one-shot runs pass `--model FAMILY --effort LEVEL`, and
+steerable runs set the `model` and `thought_level` session options over ACP.
+`agy models` lists the suffixed ids (for example `gemini-4-hydrogen-high`), and
+a suffixed id also works as `model` with an empty `effort`. An unknown model or
 thinking level fails the launch instead of falling back to the account default.
+agy 1.5.25 no longer offers Gemini 4 Argon or Gemini 3.8 Flash ("not recognized
+as a known model"), so their profiles were removed.
 
 The opt-in `agy-gemini-4-hydrogen*` profiles select Gemini 4 Hydrogen, one
 profile per thinking level: `agy-gemini-4-hydrogen` (`high`),
@@ -194,19 +180,13 @@ on 2026-10-28 ([Google](https://blog.google/innovation-and-ai/models-and-researc
 and so far available only to selected cyber defenders through Google's
 Fairwind Program: `agy-gemini-4-carbon` (`high`), `-medium` and `-low`
 (Carbon has no `xhigh`). Google has published no API id; `gemini-4-carbon` is
-the id in the model list of Antigravity's own ACP server builds and matches the
-Argon scheme. Until an account has access, agy rejects it (agy 1.5.10 does not
-list Carbon) — "not recognized as a known model" (reported as "--effort is not
+the id in the model list of Antigravity's own ACP server builds; agy 1.5.25
+lists `gemini-4-carbon-low|medium|high` for an account with access. Until an
+account has access, agy rejects it — "not recognized as a known model" (reported as "--effort is not
 supported" while effort is set) or ACP `Unknown model ID` — and the run fails
 instead of falling back. Once access arrives, check `agy models`: if Carbon is
 listed only with suffixed ids, set `model` to that exact id and `effort` to an
 empty string (or use `AGY_MODEL`/`AGY_EFFORT`).
-
-The opt-in `devin-gemini-4-hydrogen` and `devin-gemini-4-carbon` profiles use
-Devin's `gemini-4-hydrogen-high` and `gemini-4-carbon-high` ids. Verified with
-`devin models list` on CLI 3000.13.4, which also lists
-`gemini-4-hydrogen-low|medium|xhigh` and `gemini-4-carbon-low|medium`. As with
-Argon, effort is part of the id: pick another level with `DEVIN_MODEL`.
 
 - Review and `--one-shot` delegate use headless stream-json in both directions
   (`agy --input-format stream-json --output-format stream-json`): the prompt is
@@ -226,13 +206,12 @@ Argon, effort is part of the id: pick another level with `DEVIN_MODEL`.
   would otherwise soft-deny each tool call that needs approval and still exit 0.
   Explicit deny rules, including the user's own, still apply.
 
-The disabled-by-default `cursor` profile runs Cursor CLI with an empty model
-(`label`: "Cursor CLI (account default model)"), so `--model` is omitted and
-the account default (Auto) is used. The optional disabled `cursor-grok-4.7`
-profile sets `model` to `grok-4.7` and passes `--model`. Copy either profile
-from `config.example.json` into a user-local `config.json`; that file replaces
-the example and is not merged. `CURSOR_MODEL` overrides the profile model for
-one invocation. An empty value does not force a model.
+No Cursor profile ships since 5.31.0. To use Cursor CLI, add a profile with
+`"backend": "cursor-cli"` to a user-local `config.json` (it replaces the example
+and is not merged). An empty `model` omits `--model`, so the account default
+(Auto) is used; a model such as `grok-4.7` is passed as `--model`.
+`CURSOR_MODEL` overrides the profile model for one invocation. An empty value
+does not force a model.
 
 The binary is `cursor-agent`. Do not call bare `agent`: on a machine that also
 has Grok Build, `agent` is that CLI.
@@ -246,7 +225,7 @@ adds `--force` and does not pass `--mode plan`.
 
 On the Free tier, any explicit `--model`, including `grok-4.7`, is refused
 even when the error text says Free includes Grok 4.7. Leave the profile model
-empty to use Auto; `cursor-grok-4.7` therefore requires a paid Cursor plan.
+empty to use Auto; a profile with an explicit model requires a paid Cursor plan.
 Bare `--model` also rewrites `model.modelId` in `~/.cursor/cli-config.json` —
 it persists the choice even when the run fails. To keep that side effect off
 the user's config, every run (one-shot, review, delegate, and each steered
@@ -400,4 +379,4 @@ When both providers are requested, one failure does not discard the successful
 result. Exit `0` means all requested providers succeeded, `2` means partial
 success, and `3` means all requested providers failed.
 
-Current model IDs: `gpt-6.1-sol`, [GPT-6 Luna](https://openai.com/index/introducing-gpt-6-sol-and-luna/) and [Grok 4.7](https://docs.x.ai/developers/models/grok-4.7). The default native `grok` profile uses `grok-4.7` at `high` effort. The opt-in `grok-fast` profile uses the Grok Build catalog id `grok-4.7-build-fast`, not a public xAI API id. Grok 4.7 Fast uses faster infrastructure at higher rates and is not available on the free tier; see the [Grok 4.7 guide](https://docs.x.ai/developers/grok-4-7). The opt-in `grok-4.5` profile preserves the old model. Existing user-local `config.json` files and environment overrides retain precedence; update them explicitly to adopt these defaults.
+Current model IDs: `gpt-6.2-sol`, [GPT-6 Luna](https://openai.com/index/introducing-gpt-6-sol-and-luna/) and [Grok 4.7](https://docs.x.ai/developers/models/grok-4.7). The default native `grok` profile uses `grok-4.7` at `high` effort. The opt-in `grok-fast` profile uses the Grok Build catalog id `grok-4.7-build-fast`, not a public xAI API id. Grok 4.7 Fast uses faster infrastructure at higher rates and is not available on the free tier; see the [Grok 4.7 guide](https://docs.x.ai/developers/grok-4-7). Existing user-local `config.json` files and environment overrides retain precedence; update them explicitly to adopt these defaults.

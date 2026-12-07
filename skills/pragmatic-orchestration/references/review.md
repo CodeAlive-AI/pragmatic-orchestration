@@ -178,7 +178,7 @@ current primary sources for unstable facts, the relevant-file seed as a seed.
 The flag works with every review backend and with or without `--researcher`.
 
 ```bash
-"$PORCH" review ask -a codex-gpt-6-astra --assignment --prompt-file brief.md
+"$PORCH" review ask -a codex-gpt-6.2-astra --assignment --prompt-file brief.md
 ```
 
 Contract texts: `prompts/review-assignment-framework.txt` and

@@ -111,12 +111,12 @@ Run the command from the repository the worker should inspect. The worker keeps 
 
 For a remote repository, check it out into a user-approved working directory first and run Porch there. Porch no longer owns a separate clone-and-cleanup path.
 
-### Ask GPT-6 Astra for a difficult second opinion
+### Ask GPT-6.2 Astra for a difficult second opinion
 
-GPT-6.2 Sol (`codex`, `high` effort) and GPT-6 Luna (`codex-gpt-6-luna`, `low` effort) join the default review pool. GPT-6 Astra (`codex-gpt-6-astra`) is disabled in the default review pool. Select it explicitly (or its newer `codex-gpt-6.2-astra`; `codex-gpt-6.2-sol` is explicitly selectable) when a difficult specification or optimization plan benefits from an independent second view:
+GPT-6.2 Sol (`codex`, `high` effort) and GPT-6 Luna (`codex-gpt-6-luna`, `low` effort) join the default review pool. GPT-6.2 Astra (`codex-gpt-6.2-astra`) is disabled in the default review pool. Select it explicitly when a difficult specification or optimization plan benefits from an independent second view:
 
 ```bash
-scripts/porch review ask --progress compact -a codex-gpt-6-astra \
+scripts/porch review ask --progress compact -a codex-gpt-6.2-astra \
   "Verify SPEC.md against the implementation and identify mismatches."
 ```
 
@@ -391,7 +391,7 @@ Agent profiles live in `config.json`. A profile chooses the harness, model, reas
 Edit `config.json` or point `PORCH_CONFIG` to another file. Model and effort can also be overridden for one invocation:
 
 `grok-fast` is opt-in and requires an eligible Grok Build plan; it uses faster
-infrastructure at higher rates. The `grok-4.5` profile preserves the older model.
+infrastructure at higher rates.
 Local configuration files replace the example, so update them explicitly to add
 these profiles.
 

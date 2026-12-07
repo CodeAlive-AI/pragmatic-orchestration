@@ -8,7 +8,7 @@ Wire facts verified against agy 1.5.4 (live probes, 2026-11-10):
   stopReason "cancelled"; the next prompt keeps the conversation context.
 - Model and thinking level are per-session config options:
   `session/set_config_option {configId: "model"}` accepts a family
-  (`gemini-4-argon`) or an effort-suffixed id (`gemini-4-argon-high`);
+  (`gemini-4-hydrogen`) or an effort-suffixed id (`gemini-4-hydrogen-high`);
   `{configId: "thought_level"}` takes low|medium|high where the model offers
   it. Unknown values fail with JSON-RPC -32602, so a bad profile fails the
   launch instead of silently running the account's default model.

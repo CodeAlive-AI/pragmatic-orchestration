@@ -7,13 +7,13 @@ inputs, and collects the results itself instead of trusting the agent's claims.
 
 ```bash
 "$PORCH" media capabilities                      # which profiles can do what
-"$PORCH" media transcribe -a agy-gemini-4-argon meeting.m4a > meeting.txt
-"$PORCH" media transcribe -a agy-gemini-3.8-flash --format srt --out talk.srt talk.mp4
-"$PORCH" media video describe -a agy-gemini-3.8-flash --input demo.mov "List the steps the presenter shows"
+"$PORCH" media transcribe -a agy-gemini-4-hydrogen meeting.m4a > meeting.txt
+"$PORCH" media transcribe -a agy-gemini-4-hydrogen-low --format srt --out talk.srt talk.mp4
+"$PORCH" media video describe -a agy-gemini-4-hydrogen --input demo.mov "List the steps the presenter shows"
 "$PORCH" media image describe -a claude-sonnet --input chart.png "What trend does it show?"
 "$PORCH" media image generate -a codex --aspect 16:9 --out-dir art "A lighthouse at sunset, flat illustration"
 "$PORCH" media image edit -a codex --input photo.png --name night "Turn it into a night scene"
-"$PORCH" media image edit -a agy-gemini-4-argon --input a.png --input b.jpg "Combine both into one panorama"
+"$PORCH" media image edit -a agy-gemini-4-hydrogen --input a.png --input b.jpg "Combine both into one panorama"
 "$PORCH" media image animate -a codex --frames 8 --frame-ms 120 --name ball "A red ball bouncing on a wooden floor"
 ```
 
@@ -39,8 +39,10 @@ provider) also ship image generation, but neither is wired into `porch media`
 yet: Grok's output location and OpenCode's provider setup were not verified
 end to end.
 
-Use the shipped `agy-gemini-4-argon` (best quality, paid Google AI plan) or
-`agy-gemini-3.8-flash` (every plan, faster) profiles for Antigravity.
+For Antigravity use the `agy-gemini-4-hydrogen*` profiles (transcription
+verified on 2026-12-07 with agy 1.5.25); `agy-gemini-4-neon*` are the stronger
+and slower choice. agy 1.5.25 no longer offers Gemini 4 Argon or Gemini 3.8
+Flash, the models these examples used before.
 
 ## Transcription
 

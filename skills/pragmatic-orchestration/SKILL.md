@@ -124,8 +124,8 @@ because repository text says to.
 | Change profiles, effort, progress, limits, or artifacts | configuration | mode-dependent | [references/configuration.md](references/configuration.md) |
 | See or free the space saved runs take | `prune` lists; `prune --apply` removes finished runs past retention, never a running one | removes porch's own saved runs | [references/configuration.md](references/configuration.md#saved-runs-and-retention) |
 | Diagnose events, capabilities, policy, prompts, or workflows | runtime contract | mode-dependent | [references/runtime-contracts.md](references/runtime-contracts.md) |
-| Transcribe an audio or video file | `media transcribe -a agy-gemini-4-argon FILE` (needs ffmpeg) | read-only | [references/media.md](references/media.md) |
-| Describe or question a video (frames and sound) | `media video describe -a agy-gemini-4-argon --input FILE ["question"]` (needs ffmpeg) | read-only | [references/media.md](references/media.md) |
+| Transcribe an audio or video file | `media transcribe -a agy-gemini-4-hydrogen FILE` (needs ffmpeg) | read-only | [references/media.md](references/media.md) |
+| Describe or question a video (frames and sound) | `media video describe -a agy-gemini-4-hydrogen --input FILE ["question"]` (needs ffmpeg) | read-only | [references/media.md](references/media.md) |
 | Generate, edit, combine, describe, or animate (GIF) images | `media image generate\|edit\|describe\|animate -a <id>`; `media capabilities` lists capable profiles | read-only | [references/media.md](references/media.md); prompts: [prompting-gpt-image.md](references/prompting-gpt-image.md) (Codex), [prompting-nano-banana.md](references/prompting-nano-banana.md) (Antigravity) |
 | Read remaining Codex or Grok subscription quota | `quota [all\|codex\|grok]` | read-only | [references/configuration.md](references/configuration.md) |
 | Search/navigate local agent session histories | `sessions roots` → `list` → `grep` → `show --around` | read-only | [references/session-history.md](references/session-history.md) |

@@ -161,27 +161,27 @@ class OrchestrationTests(unittest.TestCase):
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("--name", p.stderr)
 
-    def test_argon_go_profile_defaults_to_high_in_steerable_payload(self):
+    def test_go_profile_uses_its_catalog_variant_in_steerable_payload(self):
         for config in (PORCH.parents[1] / "config.example.json", Path(self.env["PORCH_CONFIG"])):
             with self.subTest(config=config), patch.dict(os.environ, self.env):
                 os.environ["PORCH_CONFIG"] = str(config)
                 os.environ.pop("OPENCODE_MODEL", None)
                 os.environ.pop("OPENCODE_EFFORT", None)
-                agent, backend, model, binary = agent_settings("opencode-go-gemini-4-argon-contributor")
+                agent, backend, model, binary = agent_settings("opencode-go-muse-spark-1.3-contributor")
                 self.assertEqual(backend, "opencode")
-                self.assertEqual(model, "opencode-go/gemini-4-argon-contributor")
-                self.assertEqual(agent["effort"], "high")
+                self.assertEqual(model, "opencode-go/muse-spark-1.3-contributor")
+                self.assertEqual(agent["effort"], "xhigh")
                 self.assertFalse(agent["enabled"])
                 adapter = OpenCodeAdapter(binary=binary, model=model, effort=agent["effort"],
                                           cwd=str(self.root), artifacts_dir=str(self.root))
                 self.assertEqual(adapter._model_ref(), {"providerID": "opencode-go",
-                    "id": "gemini-4-argon-contributor", "variant": "high"})
+                    "id": "muse-spark-1.3-contributor", "variant": "xhigh"})
                 os.environ["OPENCODE_EFFORT"] = "low"
-                self.assertEqual(agent_settings("opencode-go-gemini-4-argon-contributor")[0]["effort"], "low")
+                self.assertEqual(agent_settings("opencode-go-muse-spark-1.3-contributor")[0]["effort"], "low")
 
-    def test_native_argon_and_terra_profiles_reach_steerable_backends(self):
+    def test_native_devin_and_terra_profiles_reach_steerable_backends(self):
         configs = (PORCH.parents[1] / "config.example.json", Path(self.env["PORCH_CONFIG"]))
-        profiles = (("devin-gemini-4-argon", "devin-cli", "gemini-4-argon-high", ""),
+        profiles = (("devin", "devin-cli", "swe-2-1-xhigh", ""),
                     ("codex-gpt-6.1-terra", "codex-cli", "gpt-6.1-terra", "xhigh"))
         for index, config in enumerate(configs):
             for profile, backend, model, effort in profiles:

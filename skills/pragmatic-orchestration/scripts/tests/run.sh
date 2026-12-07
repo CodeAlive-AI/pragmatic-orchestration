@@ -134,14 +134,8 @@ assert_contains "skill-root default grok profile uses Grok 4.7" "$out" \
   'id="grok" label="Grok 4.7 (native)" backend="grok-build" model="grok-4.7" role="analyst" enabled="true"'
 assert_contains "Grok 4.7 Fast is opt-in" "$out" \
   'id="grok-fast" label="Grok 4.7 Fast (native)" backend="grok-build" model="grok-4.7-build-fast" role="analyst" enabled="false"'
-assert_contains "Grok 4.5 remains selectable" "$out" \
-  'id="grok-4.5" label="Grok 4.5 (native)" backend="grok-build" model="grok-4.5" role="analyst" enabled="false"'
-assert_contains "Codex Astra remains selectable but disabled by default" "$out" \
-  'id="codex-gpt-6-astra" label="Codex GPT-6 Astra" backend="codex-cli" model="gpt-6-astra" role="analyst" enabled="false"'
 assert_contains "Codex Sol is enabled by default" "$out" \
   'id="codex" label="Codex GPT-6.2 Sol" backend="codex-cli" model="gpt-6.2-sol" role="analyst" enabled="true"'
-assert_contains "Codex GPT-6.1 Sol is explicitly selectable without duplicating the default pool" "$out" \
-  'id="codex-gpt-6.1-sol" label="Codex GPT-6.1 Sol" backend="codex-cli" model="gpt-6.1-sol" role="analyst" enabled="false"'
 assert_contains "Codex GPT-6.1 Terra is selectable but disabled by default" "$out" \
   'id="codex-gpt-6.1-terra" label="Codex GPT-6.1 Terra" backend="codex-cli" model="gpt-6.1-terra" role="analyst" enabled="false"'
 assert_contains "Codex GPT-6.2 Sol is explicitly selectable" "$out" \
@@ -152,12 +146,6 @@ assert_contains "Devin SWE-2.1 XHigh is the default Devin profile" "$out" \
   'id="devin" label="Devin SWE-2.1 XHigh" backend="devin-cli" model="swe-2-1-xhigh" role="analyst" enabled="false"'
 assert_contains "Devin SWE-2.1 Ultrafast is selectable but disabled by default" "$out" \
   'id="devin-swe-2-1-ultrafast" label="Devin SWE-2.1 Ultrafast XHigh (only when Ultrafast is named)" backend="devin-cli" model="swe-2-1-xhigh-lightning" role="analyst" enabled="false"'
-assert_contains "Devin SWE-2 is selectable but disabled by default" "$out" \
-  'id="devin-swe-2" label="Devin SWE-2" backend="devin-cli" model="swe-2-high" role="analyst" enabled="false"'
-assert_contains "Devin Gemini 4 Argon is selectable but disabled by default" "$out" \
-  'id="devin-gemini-4-argon" label="Devin Gemini 4 Argon High (only when Devin is named)" backend="devin-cli" model="gemini-4-argon-high" role="lateral" enabled="false"'
-assert_contains "Antigravity Gemini 4 Argon is selectable but disabled by default" "$out" \
-  'id="agy-gemini-4-argon" label="Antigravity Gemini 4 Argon High" backend="antigravity-cli" model="gemini-4-argon" role="lateral" enabled="false"'
 assert_contains "Antigravity Gemini 4 Carbon is opt-in for accounts with access" "$out" \
   'id="agy-gemini-4-carbon" label="Antigravity Gemini 4 Carbon High (limited access)" backend="antigravity-cli" model="gemini-4-carbon" role="lateral" enabled="false"'
 assert_contains "Antigravity Gemini 4 Carbon Medium and Low are opt-in" "$out" \
@@ -176,28 +164,23 @@ for level in "" -xhigh -medium -low; do
   assert_contains "Antigravity Gemini 4 Neon$level is selectable but disabled by default" "$out" \
     "id=\"agy-gemini-4-neon$level\" label=\"Antigravity Gemini 4 Neon $label_level\" backend=\"antigravity-cli\" model=\"gemini-4-neon\" role=\"lateral\" enabled=\"false\""
 done
-assert_contains "Devin Gemini 4 Hydrogen is selectable but disabled by default" "$out" \
-  'id="devin-gemini-4-hydrogen" label="Devin Gemini 4 Hydrogen High (only when Devin is named)" backend="devin-cli" model="gemini-4-hydrogen-high" role="lateral" enabled="false"'
-assert_contains "Devin Gemini 4 Carbon is selectable but disabled by default" "$out" \
-  'id="devin-gemini-4-carbon" label="Devin Gemini 4 Carbon High (only when Devin is named)" backend="devin-cli" model="gemini-4-carbon-high" role="lateral" enabled="false"'
-assert_contains "Antigravity Gemini 3.8 Flash is selectable but disabled by default" "$out" \
-  'id="agy-gemini-3.8-flash" label="Antigravity Gemini 3.8 Flash High" backend="antigravity-cli" model="gemini-3.8-flash" role="lateral" enabled="false"'
 assert_contains "Codex Luna is enabled by default" "$out" \
   'id="codex-gpt-6-luna" label="Codex GPT-6 Luna" backend="codex-cli" model="gpt-6-luna" role="analyst" enabled="true"'
 assert_contains "Claude Fable remains selectable but disabled by default" "$out" \
   'id="claude-fable" label="Claude Fable" backend="claude-code" model="fable" role="analyst" enabled="false"'
 assert_contains "Claude Haiku is selectable but disabled by default" "$out" \
   'id="claude-haiku" label="Claude Haiku" backend="claude-code" model="haiku" role="lateral" enabled="false"'
-assert_contains "Gemini 4 Argon Contributor is selectable but disabled by default" "$out" \
-  'id="opencode-go-gemini-4-argon-contributor" label="OC-Go Gemini 4 Argon Contributor" backend="opencode" model="opencode-go/gemini-4-argon-contributor" role="lateral" enabled="false"'
 assert_contains "Muse Spark 1.3 Contributor is selectable but disabled by default" "$out" \
   'id="opencode-go-muse-spark-1.3-contributor" label="OC-Go Muse Spark 1.3 Contributor" backend="opencode" model="opencode-go/muse-spark-1.3-contributor" role="lateral" enabled="false"'
 assert_contains "DeepSeek V4.1 Flash is selectable but disabled by default" "$out" \
   'id="opencode-go-deepseek-v4.1-flash" label="OC-Go DeepSeek V4.1 Flash" backend="opencode" model="opencode-go/deepseek-v4.1-flash" role="analyst" enabled="false"'
-assert_contains "Cursor CLI account-default profile is disabled and has no model" "$out" \
-  'id="cursor" label="Cursor CLI (account default model)" backend="cursor-cli" model="" role="analyst" enabled="false"'
-assert_contains "Cursor CLI Grok 4.7 profile is disabled by default" "$out" \
-  'id="cursor-grok-4.7" label="Cursor CLI (Grok 4.7)" backend="cursor-cli" model="grok-4.7" role="analyst" enabled="false"'
+assert_contains "Kimi K3.1 Pro joins the default review pool" "$out" \
+  'id="opencode-go-kimi-k3.1-pro" label="OC-Go Kimi K3.1 Pro" backend="opencode" model="opencode-go/kimi-k3.1-pro" role="analyst" enabled="true"'
+# The shipped catalog keeps only the current model of each line.
+for stale in codex-gpt-6-astra codex-gpt-6.1-sol grok-4.5 devin-swe-2 agy-gemini-4-argon agy-gemini-3.8-flash \
+  devin-gemini-4-argon opencode-go-kimi-k3 opencode-go-gpt-6-luna gemini-cli cursor; do
+  assert_not_contains "shipped catalog drops $stale" "$out" "id=\"$stale\""
+done
 
 # Unknown command
 set +e
@@ -234,12 +217,12 @@ unset OPENCODE_DB OPENCODE_PASSWORD OPENCODE_SERVER_PASSWORD OPENCODE_CONFIG_CON
 # Production profiles must reach their native harnesses with the exact current
 # model IDs, not merely appear correctly in --list-agents output.
 env PORCH_CONFIG="$SKILL_DIR/config.example.json" PORCH_DUMP_ARGV="$TMP/astra-review.json" \
-  "$LIB_DIR/backend_run.sh" --mode review --agent-id codex-gpt-6-astra --raw "hello" >/dev/null
+  "$LIB_DIR/backend_run.sh" --mode review --agent-id codex-gpt-6.2-astra --raw "hello" >/dev/null
 argv=$(python3 -c 'import json; print(" ".join(json.load(open("'"$TMP/astra-review.json"'"))["argv"]))')
-assert_contains "Codex production profile launches GPT-6 Astra" "$argv" "--model gpt-6-astra"
+assert_contains "Codex production profile launches GPT-6.2 Astra" "$argv" "--model gpt-6.2-astra"
 assert_contains "Codex Astra production profile uses high effort" "$argv" 'model_reasoning_effort="high"'
 
-for spec in 'codex gpt-6.2-sol high' 'codex-gpt-6.1-sol gpt-6.1-sol high' 'codex-gpt-6.1-terra gpt-6.1-terra xhigh' 'codex-gpt-6.2-sol gpt-6.2-sol high' 'codex-gpt-6.2-astra gpt-6.2-astra high' 'codex-gpt-6-luna gpt-6-luna low' 'grok grok-4.7 high' 'grok-fast grok-4.7-build-fast high' 'grok-4.5 grok-4.5 high'; do
+for spec in 'codex gpt-6.2-sol high' 'codex-gpt-6.1-terra gpt-6.1-terra xhigh' 'codex-gpt-6.2-sol gpt-6.2-sol high' 'codex-gpt-6.2-astra gpt-6.2-astra high' 'codex-gpt-6-luna gpt-6-luna low' 'grok grok-4.7 high' 'grok-fast grok-4.7-build-fast high'; do
   read -r profile model effort <<< "$spec"
   for mode in review delegate; do
     env PORCH_CONFIG="$SKILL_DIR/config.example.json" PORCH_DUMP_ARGV="$TMP/current-model.json" \
@@ -257,10 +240,10 @@ done
 
 # Devin's reasoning level is encoded in the model id, including over ACP.
 for mode in review delegate; do
-  env PORCH_CONFIG="$SKILL_DIR/config.example.json" PORCH_DUMP_ARGV="$TMP/devin-argon-$mode.json" \
-    "$LIB_DIR/backend_run.sh" --mode "$mode" --agent-id devin-gemini-4-argon --raw "hello" >/dev/null
-  argv=$(python3 -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))["argv"]))' "$TMP/devin-argon-$mode.json")
-  assert_contains "Devin Gemini 4 Argon $mode uses high model id" "$argv" "--model gemini-4-argon-high"
+  env PORCH_CONFIG="$SKILL_DIR/config.example.json" PORCH_DUMP_ARGV="$TMP/devin-default-$mode.json" \
+    "$LIB_DIR/backend_run.sh" --mode "$mode" --agent-id devin --raw "hello" >/dev/null
+  argv=$(python3 -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))["argv"]))' "$TMP/devin-default-$mode.json")
+  assert_contains "Devin SWE-2.1 $mode uses xhigh model id" "$argv" "--model swe-2-1-xhigh"
 done
 
 for spec in claude-code:opus:medium claude-opus:opus:medium claude-fable:fable:high claude-sonnet:sonnet:high claude-haiku:haiku:medium; do
@@ -287,11 +270,11 @@ assert_contains "DeepSeek V4.1 Flash production profile uses exact model" "$argv
 assert_contains "DeepSeek V4.1 Flash production profile uses maximum effort" "$argv" "#max"
 
 for mode in review delegate; do
-  env PORCH_CONFIG="$SKILL_DIR/config.example.json" PORCH_DUMP_ARGV="$TMP/argon-$mode.json" \
-    "$LIB_DIR/backend_run.sh" --mode "$mode" --agent-id opencode-go-gemini-4-argon-contributor --raw "hello" >/dev/null
-  argv=$(python3 -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))["argv"]))' "$TMP/argon-$mode.json")
-  assert_contains "Gemini 4 Argon $mode uses exact Go model" "$argv" "-m opencode-go/gemini-4-argon-contributor"
-  assert_contains "Gemini 4 Argon $mode defaults to high effort" "$argv" "#high"
+  env PORCH_CONFIG="$SKILL_DIR/config.example.json" PORCH_DUMP_ARGV="$TMP/qwen4-$mode.json" \
+    "$LIB_DIR/backend_run.sh" --mode "$mode" --agent-id opencode-go-qwen4-max --raw "hello" >/dev/null
+  argv=$(python3 -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))["argv"]))' "$TMP/qwen4-$mode.json")
+  assert_contains "Qwen4 Max $mode uses exact Go model" "$argv" "-m opencode-go/qwen4-max"
+  assert_contains "Qwen4 Max $mode uses its top catalog effort" "$argv" "#xhigh"
 done
 
 for mode in review delegate; do
@@ -617,14 +600,12 @@ assert_eq "devin delegate uses bypass mode" "$devin_del_check" "ok"
 
 # Antigravity CLI one-shot: headless stream-json both ways, prompt on stdin.
 # Review adds session-only deny rules that agy enforces over user allow rules.
-for spec in 'agy-gemini-4-argon gemini-4-argon high' \
-  'agy-gemini-4-carbon gemini-4-carbon high' 'agy-gemini-4-carbon-medium gemini-4-carbon medium' \
+for spec in 'agy-gemini-4-carbon gemini-4-carbon high' 'agy-gemini-4-carbon-medium gemini-4-carbon medium' \
   'agy-gemini-4-carbon-low gemini-4-carbon low' \
   'agy-gemini-4-hydrogen gemini-4-hydrogen high' 'agy-gemini-4-hydrogen-xhigh gemini-4-hydrogen xhigh' \
   'agy-gemini-4-hydrogen-medium gemini-4-hydrogen medium' 'agy-gemini-4-hydrogen-low gemini-4-hydrogen low' \
   'agy-gemini-4-neon gemini-4-neon high' 'agy-gemini-4-neon-xhigh gemini-4-neon xhigh' \
-  'agy-gemini-4-neon-medium gemini-4-neon medium' 'agy-gemini-4-neon-low gemini-4-neon low' \
-  'agy-gemini-3.8-flash gemini-3.8-flash high'; do
+  'agy-gemini-4-neon-medium gemini-4-neon medium' 'agy-gemini-4-neon-low gemini-4-neon low'; do
   read -r profile model effort <<< "$spec"
   for mode in review delegate; do
     env PORCH_CONFIG="$SKILL_DIR/config.example.json" PORCH_DUMP_ARGV="$TMP/$profile-$mode.json" \

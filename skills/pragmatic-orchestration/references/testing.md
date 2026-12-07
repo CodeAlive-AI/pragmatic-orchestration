@@ -22,8 +22,9 @@ researcher plan and its refusals per backend, the contract text of each variant
 (the default contract stays byte-identical), the argv and environment handed to
 the Codex, Claude, OpenCode, Grok and agy fakes, the nested-porch guard, and
 the Claude stream lines that used to be counted as protocol drift.
-Current-model checks cover the explicit `codex-gpt-6.1-sol`, `codex-gpt-6.2-sol` and `codex-gpt-6.2-astra` profiles
-in both review and delegate argv.
+Current-model checks cover the explicit `codex-gpt-6.1-terra`, `codex-gpt-6.2-sol` and `codex-gpt-6.2-astra` profiles
+in both review and delegate argv, and the shipped catalog keeps no superseded
+profile (`run.sh` and `opencode_go_test.py`).
 
 Quota parsing is tested offline for Codex multi-bucket limits, Grok `/usage`
 fields, fail-closed display drift, shell-safe remote paths, and one bounded retry
@@ -71,7 +72,7 @@ Opt-in real smoke tests spend tokens:
 
 ```bash
 PORCH_STEER_SMOKE=1 bash scripts/tests/steer/smoke_real.sh -a grok
-PORCH_STEER_SMOKE=1 bash scripts/tests/steer/smoke_real.sh -a agy-gemini-3.8-flash
+PORCH_STEER_SMOKE=1 bash scripts/tests/steer/smoke_real.sh -a agy-gemini-4-hydrogen-low
 ```
 
 ## Cross-platform checks

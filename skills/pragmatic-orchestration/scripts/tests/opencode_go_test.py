@@ -50,7 +50,16 @@ class OpenCodeGoTests(unittest.TestCase):
                 # The oracle is a captured provider/CLI catalog, not the config.
                 expected = model["variants"][-1] if model["variants"] else "none"
                 self.assertEqual(profile["effort"], expected)
-                self.assertEqual(profile["enabled"], model["id"] == "kimi-k3")
+                self.assertEqual(profile["enabled"], model["id"] == "kimi-k3.1-pro")
+
+    def test_every_shipped_go_profile_is_in_the_catalog(self):
+        catalog = {model["id"] for model in CATALOG["models"]}
+        for profile_id, profile in CONFIG["agents"].items():
+            model = profile["model"]
+            if not model.startswith("opencode-go/"):
+                continue
+            with self.subTest(profile=profile_id):
+                self.assertIn(model[len("opencode-go/"):], catalog)
 
     def test_review_and_delegate_argv_match_catalog(self):
         for model in CATALOG["models"]:
@@ -92,8 +101,8 @@ class OpenCodeGoTests(unittest.TestCase):
         for model in CATALOG["models"]:
             with self.subTest(model=model["id"]):
                 self.assertIn('id="opencode-go-' + model["id"] + '"', listing)
-        for model_id in ("deepseek-v4.1-flash", "glm-5.3-flash", "gpt-6-luna",
-                         "minimax-m3", "mimo-v2.6-pro"):
+        for model_id in ("deepseek-v4.1-flash", "glm-5.3-flash", "kimi-k3.1-pro",
+                         "minimax-m4", "qwen4-max"):
             for mode in ("review", "delegate"):
                 with self.subTest(model=model_id, mode=mode):
                     log = self.root / "native.jsonl"

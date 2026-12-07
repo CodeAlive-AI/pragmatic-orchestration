@@ -169,6 +169,91 @@ class OnTests(Base):
         self.assertTrue(os.path.isdir(os.path.join(xdg, "coordinator-mode", "sessions")))
 
 
+ROSTER = ('- review: opencode-go-deepseek-v4.1-flash (max) - user 2026-12-06: "review via deepseek flash max"\n'
+          '- implementation: devin, DEVIN_MODEL=swe-2-1-max, up to 2 - user 2026-12-06: "swe 2.1 max"')
+
+
+def write_journal(path, roster=ROSTER, executors="old-exec"):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("# Coordinator journal: old\n\nExecutors: %s\n\n## Roster\n\n%s\n\n"
+                "## Goal and constraints\n\n- something\n" % (executors, roster))
+    return path
+
+
+class RosterTests(Base):
+    def read(self, path):
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+
+    def test_template_seeds_roster_under_capsule(self):
+        j = self.activate("s1")
+        text = self.read(j)
+        self.assertIn("\n## Roster\n\n- executors: codex-1\n\n## Goal and constraints\n", text)
+        self.assertLess(text.index("COORDINATOR MODE ACTIVE"), text.index("## Roster"))
+        self.assertNotIn("Predecessor:", text)
+
+    def test_predecessor_roster_copied_verbatim(self):
+        old = write_journal(os.path.join(self.tmp, "old.md"))
+        new = os.path.join(self.tmp, "new.md")
+        r = self.run_cli("on", "--journal", new, "--predecessor", old, "--session", "s")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        text = self.read(new)
+        self.assertIn("Predecessor: " + old + "\n\n## Roster\n\n" + ROSTER + "\n\n## Goal", text)
+        self.assertIn("Executors: old-exec\n", text)
+        self.assertIn(ROSTER, r.stdout)
+
+    def test_predecessor_without_roster_falls_back_to_executors_line(self):
+        old = os.path.join(self.tmp, "legacy.md")
+        with open(old, "w", encoding="utf-8") as f:
+            f.write("# legacy\nExecutors: luna max; review: deepseek-v4.1-flash max\n\n## Log\n")
+        new = os.path.join(self.tmp, "new.md")
+        r = self.run_cli("on", "--journal", new, "--predecessor", old, "--executors", "mine", "--session", "s")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        text = self.read(new)
+        self.assertIn("## Roster\n\n- executors: luna max; review: deepseek-v4.1-flash max\n", text)
+        self.assertIn("Executors: mine\n", text)
+
+    def test_bad_predecessor_refused_without_side_effects(self):
+        empty = os.path.join(self.tmp, "empty.md")
+        with open(empty, "w", encoding="utf-8") as f:
+            f.write("# nothing here\n")
+        new = os.path.join(self.tmp, "new.md")
+        for pred, needle in (("rel/old.md", "absolute"), (os.path.join(self.tmp, "nope.md"), "cannot be read"),
+                             (empty, "Roster")):
+            with self.subTest(pred=pred):
+                r = self.run_cli("on", "--journal", new, "--predecessor", pred, "--session", "s")
+                self.assertEqual(r.returncode, 2)
+                self.assertIn(needle, r.stderr)
+                self.assertFalse(os.path.exists(new))
+                self.assertFalse(os.path.exists(self.pointer_file("s")))
+
+    def test_status_and_hooks_print_roster(self):
+        j = write_journal(os.path.join(self.tmp, "j.md"))
+        self.activate("s1", journal=j)
+        status = self.run_cli("status", "--session", "s1").stdout
+        start = self.hook({"hook_event_name": "SessionStart", "session_id": "s1"}).stdout
+        pre = self.hook({"hook_event_name": "PreCompact", "session_id": "s1"}).stdout
+        for out in (status, start, pre):
+            self.assertIn("\n\n", out)
+            self.assertTrue(out.rstrip().endswith(ROSTER.splitlines()[-1]), out)
+            self.assertNotIn("## Goal", out)
+            self.assertNotIn("- something", out)
+        self.assertIn("launch each role on the profile", start)
+        self.assertIn("verbatim in the summary as well", pre)
+
+    def test_long_roster_truncated_and_missing_journal_silent(self):
+        j = write_journal(os.path.join(self.tmp, "j.md"), roster="- x" * 2000)
+        self.activate("s1", journal=j)
+        out = self.hook({"hook_event_name": "SessionStart", "session_id": "s1"}).stdout
+        self.assertIn("(truncated; read the Roster section of the journal)", out)
+        self.assertLess(len(out), 4000)
+        os.remove(j)
+        r = self.hook({"hook_event_name": "SessionStart", "session_id": "s1"})
+        self.assertEqual(r.returncode, 0)
+        self.assertNotIn("Roster", r.stdout)
+        self.assertIn("Journal: " + j, r.stdout)
+
+
 class HookTests(Base):
     def test_nothing_without_pointer(self):
         for name in ("SessionStart", "PreCompact"):

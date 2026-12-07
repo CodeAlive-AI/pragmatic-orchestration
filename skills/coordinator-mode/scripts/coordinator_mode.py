@@ -25,11 +25,20 @@ Your context was just compacted, cleared or resumed. Before any other action, re
 PRE_COMPACT = """This session is in Coordinator Mode. Keep the following five lines verbatim at the top of the summary:
 """ + CAPSULE + """
 Also keep: the user's current goal and latest instructions, decisions and approvals not yet written to the journal, and the ids of workers that are still running."""
+ROSTER_HEADER = ("Roster (the user's model choices, from the journal; launch each role on the profile "
+                 "named here, and treat shorthand such as \"DeepSeek reviewer\" as this entry):")
+ROSTER_KEEP = "Keep this Roster from the journal verbatim in the summary as well (the user's model choices):"
+ROSTER_LIMIT = 3000
+DEFAULT_EXECUTORS = "not chosen yet"
 TEMPLATE = """# Coordinator journal: {title}
 
 {capsule}
 Project: {project}
 Started: {date}
+{predecessor}
+## Roster
+
+{roster}
 
 ## Goal and constraints
 
@@ -113,6 +122,45 @@ def resolve_session(arg):
         "Rerun with the id of this session: %s <command> --session <id>" % SCRIPT)
 
 
+def journal_lines(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read().splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def roster_of(lines):
+    """Return the body of the '## Roster' section, '' if there is none."""
+    body, inside = [], False
+    for line in lines or []:
+        if line.startswith("## "):
+            if inside:
+                break
+            inside = line[3:].strip().lower().startswith("roster")
+            continue
+        if inside:
+            body.append(line)
+    return "\n".join(body).strip()
+
+
+def capsule_executors(lines):
+    for line in lines or []:
+        if line.startswith("Executors: "):
+            return line[len("Executors: "):].strip()
+    return ""
+
+
+def roster_block(journal, header=ROSTER_HEADER):
+    """The roster as printed by status and the hook; '' if the journal has none."""
+    roster = roster_of(journal_lines(journal))
+    if not roster:
+        return ""
+    if len(roster) > ROSTER_LIMIT:
+        roster = roster[:ROSTER_LIMIT].rstrip() + "\n... (truncated; read the Roster section of the journal)"
+    return "\n\n" + header + "\n" + roster
+
+
 def slugify(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:48].strip("-")
 
@@ -143,18 +191,38 @@ def cmd_on(args):
     else:
         die("Say where the journal is.\nRun either: %s on --project <dir> --task <slug>\n"
             "or: %s on --journal <absolute path>" % (SCRIPT, SCRIPT))
+    executors, roster, predecessor = args.executors, None, ""
+    if args.predecessor and not os.path.exists(journal):
+        old = os.path.expanduser(args.predecessor)
+        if not os.path.isabs(old):
+            die("--predecessor must be an absolute path, got %s.\nRerun with: %s on ... --predecessor %s"
+                % (args.predecessor, SCRIPT, os.path.abspath(old)))
+        lines = journal_lines(old)
+        if lines is None:
+            die("--predecessor %s cannot be read.\nRerun with the absolute path of the previous journal, "
+                "or without --predecessor." % old)
+        old_executors = capsule_executors(lines)
+        roster = roster_of(lines) or ("- executors: " + old_executors if old_executors else "")
+        if not roster:
+            die("--predecessor %s has neither a '## Roster' section nor an 'Executors:' line.\n"
+                "Add a Roster section to it, or rerun without --predecessor and write the roster "
+                "into the new journal." % old)
+        if executors == DEFAULT_EXECUTORS and old_executors:
+            executors = old_executors
+        predecessor = "Predecessor: %s\n" % old
     skill = os.path.abspath(os.path.expanduser(args.skill)) if args.skill else os.path.join(
         os.path.dirname(os.path.dirname(SELF)), "SKILL.md")
     data = {"session": session, "skill": skill, "journal": journal,
-            "executors": args.executors, "activated_at": datetime.datetime.now().astimezone().isoformat()}
+            "executors": executors, "activated_at": datetime.datetime.now().astimezone().isoformat()}
     if not os.path.exists(journal):
         title = args.title or slug or os.path.splitext(os.path.basename(journal))[0]
-        capsule = CAPSULE.format(skill=skill, journal=journal, executors=args.executors)
+        capsule = CAPSULE.format(skill=skill, journal=journal, executors=executors)
         write_atomic(journal, TEMPLATE.format(
             title=title, capsule=capsule, project=project or "not recorded",
-            date=datetime.date.today().isoformat()))
+            date=datetime.date.today().isoformat(), predecessor=predecessor,
+            roster=roster or "- executors: " + executors))
     write_atomic(pointer_path(session), json.dumps(data, indent=2) + "\n")
-    print(CAPSULE.format(**data))
+    print(CAPSULE.format(**data) + roster_block(journal))
 
 
 def cmd_off(args):
@@ -176,7 +244,10 @@ def cmd_status(args):
         pointer = load_pointer(session)
     except ValueError as e:
         die("%s\nRemove it with: %s off --session %s" % (e, SCRIPT, session), 1)
-    print(CAPSULE.format(**pointer) if pointer else "Coordinator Mode is not active for this session.")
+    if pointer is None:
+        print("Coordinator Mode is not active for this session.")
+        return
+    print(CAPSULE.format(**pointer) + roster_block(pointer["journal"]))
 
 
 def cmd_hook(_args):
@@ -194,6 +265,7 @@ def cmd_hook(_args):
         if pointer is None:
             return
         text = (PRE_COMPACT if name == "PreCompact" else SESSION_START).format(**pointer)
+        text += roster_block(pointer["journal"], ROSTER_KEEP if name == "PreCompact" else ROSTER_HEADER)
     except ValueError as e:
         die("coordinator-mode hook: %s" % e, 1)
     print(text)
@@ -206,9 +278,10 @@ def main(argv=None):
     on.add_argument("--journal")
     on.add_argument("--project")
     on.add_argument("--task")
-    on.add_argument("--executors", default="not chosen yet")
+    on.add_argument("--executors", default=DEFAULT_EXECUTORS)
     on.add_argument("--title")
     on.add_argument("--skill")
+    on.add_argument("--predecessor", help="previous journal of the epic; its Roster is copied verbatim")
     for name, helptext in (("off", "deactivate"), ("status", "show state")):
         sub.add_parser(name, help=helptext).add_argument("--session")
     on.add_argument("--session")

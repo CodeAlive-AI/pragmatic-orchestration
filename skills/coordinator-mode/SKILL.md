@@ -70,10 +70,18 @@ you can settle in minutes. Then do it, keep it small, note it in the journal and
 go back to coordinating. If exceptions start to feel like the routine, treat that
 as the signal that an assignment was cut badly, and fix the assignment.
 
+Your context is also your memory. Reading code, running builds and editing fill
+it within the hour, and every compaction loses detail: the roster, the decisions,
+the runs already done. When the harness carries out your plan with its own
+execution model in this session (Antigravity's plan mode), write each step as a
+dispatch, supervision or acceptance step; a step that edits product code is an
+assignment for an executor, or the execution model will implement it here.
+
 ## Entering the mode
 
-1. **Executors.** Use the model and effort the user named. Otherwise ask once,
-   offering the default for the harness, and keep planning while you wait:
+1. **Executors and the roster.** Use the models and efforts the user named.
+   Otherwise ask once, offering the default for the harness, and keep planning
+   while you wait:
 
    | Harness | Default executor | Effort |
    | --- | --- | --- |
@@ -84,6 +92,15 @@ as the signal that an assignment was cut badly, and fix the assignment.
    `porch` (Grok, Devin, Kimi and others). Use a stronger executor when the work
    needs it. The choice does not change your own model and is not asked again
    after compaction.
+
+   Write each model choice of the user into the journal's `Roster` when it is
+   made: one line per role with the exact profile from `porch --list-agents`
+   (or the built-in worker), effort, parallel limit, the user's words in quotes
+   and the date. Later shorthand ("DeepSeek reviewer") means that entry, never a
+   new pick among similar profiles. Mark a choice of your own as yours; never
+   record it as the user's. A pricier sibling of a named model (Pro for Flash,
+   a higher effort) is new spending: ask first. Before every launch, the profile
+   is the roster's entry for that role or a choice of yours already in it.
 2. **Mechanics.** Load the `pragmatic-orchestration` skill for routing, briefing,
    supervision and acceptance. Its rules apply here; this skill adds the role.
 3. **Journal.** For an epic, a specification, or any task that will outlive this
@@ -99,7 +116,11 @@ as the signal that an assignment was cut badly, and fix the assignment.
    ```
 
    `SKILL_DIR` is the directory of this file. Pass `--journal /absolute/file.md`
-   instead of `--project/--task` for a journal kept in a plan file.
+   instead of `--project/--task` for a journal kept in a plan file. Where the
+   harness exports no session id (Antigravity), pass `--session` with the
+   conversation id. A new journal for the next epic of the same work starts
+   with `--predecessor /absolute/old-journal.md`, which copies the roster
+   verbatim; never retype it from memory.
 
 ## How the work goes
 
@@ -153,11 +174,16 @@ Executors: sonnet / medium
 After any compaction, reset or resume: reread the skill and the journal before anything else.
 ```
 
+The journal's `Roster` section sits right under the capsule; `status` and the
+hook print it after the capsule.
+
 When you come back from a compaction, a reset or a resume:
 
 1. Reread this file, then the whole journal. If you lost the paths, run
    `coordinator_mode.py status`.
-2. Restore the goal, constraints, approvals, verification plan and the next action.
+2. Restore the roster first: every launch from here on uses the profile it names
+   for the role. Then restore the goal, constraints, approvals, verification plan
+   and the next action, and the list of runs already done, so none is repeated.
 3. Check the workers the journal lists before starting or repeating anything. A
    worker you cannot see may still be running or already finished.
 

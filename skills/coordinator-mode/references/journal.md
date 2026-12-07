@@ -10,6 +10,7 @@ in the conversation will eventually be gone.
 - [When to keep one](#when-to-keep-one)
 - [Where it lives](#where-it-lives)
 - [What it holds](#what-it-holds)
+- [The roster](#the-roster)
 - [When to write](#when-to-write)
 - [Keeping it small over weeks](#keeping-it-small-over-weeks)
 - [Coming back after compaction](#coming-back-after-compaction)
@@ -59,7 +60,8 @@ The template has these sections. Write facts and reasons, not a diary.
 
 | Section | Content |
 | --- | --- |
-| Capsule (top) | the five capsule lines, the project root, the start date |
+| Capsule (top) | the five capsule lines, the project root, the start date, the predecessor journal if any |
+| Roster | the models the user chose, one line per role; see [The roster](#the-roster) |
 | Goal and constraints | what the user wants, in their terms; limits, budgets, deadlines; the source plan or specification |
 | Decisions and approvals | each decision with its reason; what the user approved and within which scope |
 | Invariants | what must stay true across all assignments |
@@ -72,6 +74,32 @@ The template has these sections. Write facts and reasons, not a diary.
 | Log | one line per significant event, newest last |
 
 Link bulky artifacts instead of pasting them. Keep secrets out.
+
+## The roster
+
+After a compaction, the model choices are what a coordinator most often gets
+wrong. A summary keeps the latest shorthand ("DeepSeek reviewer") and drops the
+earlier exact choice, and a catalog with two similar profiles invites a new
+pick. So the roster sits right under the capsule, and `status` and the hook
+print it:
+
+```markdown
+## Roster
+
+- implementation, hard: devin with DEVIN_MODEL=swe-2-1-max, up to 2 at once; user 2026-12-06 01:14: "swe 2.1 max (up to two in parallel)"
+- implementation, other: codex-gpt-6-luna (max); user 2026-12-06 23:03: "gpt 6 luna max for the rest"
+- review: opencode-go-deepseek-v4.1-flash (max); user 2026-12-06 17:44: "review via deepseek flash max"
+- research: claude-haiku (xhigh); my choice 2026-12-07, within the user's list of workers
+```
+
+- Name the exact profile from `porch --list-agents` or the built-in worker,
+  never a family name.
+- Quote the user's words with the date. A line without them is your own choice
+  and says so; never move it into the user's column.
+- Change a line only on the user's word, and log the old value.
+- Before each launch, the profile is the roster's entry for its role.
+- A successor journal copies the section verbatim:
+  `coordinator_mode.py on --journal NEW --predecessor OLD`.
 
 ## When to write
 
@@ -86,15 +114,20 @@ Always leave `Next action` current. It is the first thing you will need.
 
 ## Keeping it small over weeks
 
-A journal that grows without limit stops being read. Rewrite the state sections
-in place so they describe the present; only `Log` is append-only. Move finished
+A journal that grows without limit stops being read. It is reread in full after
+every compaction, which in a busy session happens about once an hour, so keep it
+under about 12 KB. Rewrite the state sections in place so they describe the
+present; only `Log` is append-only. Finished runs, audits and consultations go to
+the archive file; keep one line per run in the journal ("done, do not repeat",
+with the link to its output) so a run is never started twice. Move finished
 work items to a short "Done" list with a link to their evidence. When the log
 gets long, summarize the old part into a few lines and move the original lines to
 an archive file beside the journal.
 
 ## Coming back after compaction
 
-1. Read the skill, then the whole journal.
+1. Read the skill, then the whole journal. The roster governs every launch
+   that follows.
 2. Compare `Workers` with what is actually running (`porch delegate list --active`,
    or the harness's own view of its subagents). Collect finished results before
    launching anything; a worker you cannot find is unknown, not failed.

@@ -17,8 +17,8 @@ the event's `session_id` among the sessions recorded by `coordinator_mode.py on`
 
 | Event | Output when the session is a coordinator |
 | --- | --- |
-| `SessionStart` (after compaction, resume) | The capsule and the instruction to reread the skill and the journal. The harness adds it to context. |
-| `PreCompact` (Claude Code) | An instruction for the summary to keep the capsule verbatim. |
+| `SessionStart` (after compaction, resume) | The capsule, the instruction to reread the skill and the journal, and the journal's `Roster` section (up to 3,000 characters). The harness adds it to context. |
+| `PreCompact` (Claude Code) | An instruction for the summary to keep the capsule and the roster verbatim. |
 
 For every other session it prints nothing, so it can be registered globally:
 ordinary sessions and delegated workers are unaffected. Events from subagents
@@ -70,7 +70,13 @@ printf '{"hook_event_name":"SessionStart","session_id":"%s"}' "$CLAUDE_CODE_SESS
 - A cleared or forked session gets a new id. Turn the mode on again there with
   the same `--journal`.
 - The harness caps injected hook output (about 10,000 characters in Claude Code);
-  the capsule is far below that.
+  the capsule and the truncated roster stay far below that.
+- Antigravity's hook events (`SessionStart`, `PreInvocation`, `PostInvocation`,
+  `Stop`, `PreToolUse`, `PostToolUse`) include no compaction event, so this hook
+  cannot restore the mode there. The capsule in the summary carries it, and
+  `coordinator_mode.py status --session <conversation id>` prints the capsule and
+  the roster. Once a summary drops the capsule, nothing brings it back until the
+  user invokes the skill again.
 
 ## Removing
 

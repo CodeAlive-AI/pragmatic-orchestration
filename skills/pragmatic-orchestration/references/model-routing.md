@@ -54,7 +54,10 @@ specific model ran.
 The user's routing decisions win over an estimated saving. In Coordinator Mode
 the executor chosen on entry is the default for implementation; use other models
 for research and review within the user's preferences, and change the primary
-executor only with a reason you can state.
+executor only with a reason you can state. A user's shorthand ("DeepSeek
+reviewer") means the profile they chose earlier, not a new pick among similarly
+named ones; a pricier sibling of a named model (Pro for Flash, a higher effort)
+is new spending and needs the user's approval.
 
 ## Harness for a named model
 

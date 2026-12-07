@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Coordinator Mode: remember per session where the skill and journal are, and
-remind the session after compaction (hook). Standard library only."""
+"""Coordinator Mode: remember per session where the skill and journal are,
+remind the session after compaction (hook), and refuse porch launches on
+profiles missing from the journal's Roster (guard). Standard library only."""
 import argparse
 import datetime
 import hashlib
 import json
 import os
 import re
+import shlex
 import sys
 import tempfile
 
@@ -271,6 +273,151 @@ def cmd_hook(_args):
     print(text)
 
 
+PORCH_VAR = re.compile(r"^\$\{?PORCH\}?$")
+SEPARATORS = {";", "&", "&&", "|", "||", "\n", "(", ")"}
+PROFILE_FLAGS = {"-a": "-a", "--agent": "-a", "--agents": "-a", "--researcher": "--researcher"}
+
+
+def shell_tokens(command):
+    """Tokens of a shell command; separators (; && | newline ...) are tokens of their own."""
+    def split(text):
+        lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()<>\n")
+        lexer.whitespace, lexer.whitespace_split = " \t\r", True
+        return list(lexer)
+    command = command.replace("\\\n", " ")
+    try:
+        return split(command)
+    except ValueError:  # an unbalanced quote, usually in a heredoc body: parse line by line
+        tokens = []
+        for line in command.split("\n"):
+            try:
+                tokens += split(line) + ["\n"]
+            except ValueError:
+                tokens.append("\n")
+        return tokens
+
+
+WRAPPERS = {"env", "time", "nohup", "exec", "command", "sudo", "nice", "timeout", "mac-heavy",
+            "bash", "sh", "zsh", "builtin"}
+
+
+def is_porch(token):
+    return os.path.basename(token) == "porch" or bool(PORCH_VAR.match(token))
+
+
+def command_word(segment):
+    """Index of the program in a simple command, past assignments, wrappers and their options."""
+    for k, token in enumerate(segment):
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", token) or token.startswith("-") \
+                or os.path.basename(token) in WRAPPERS or re.match(r"^\d+[smhd]?$", token):
+            continue
+        return k
+    return None
+
+
+def porch_launches(command, depth=0):
+    """[(flag, profile)] for every -a/--agent and --researcher of a porch launch in the command."""
+    tokens, found, start = shell_tokens(command), [], 0
+    while start < len(tokens):
+        end = start
+        while end < len(tokens) and tokens[end] not in SEPARATORS:
+            end += 1
+        segment, start = tokens[start:end], end + 1
+        for k in range(1, len(segment)):  # bash -c "porch delegate ...", eval "..."
+            if depth < 2 and segment[k - 1] in ("-c", "-lc", "eval") and "porch" in segment[k].lower():
+                found += porch_launches(segment[k], depth + 1)
+        k = command_word(segment)
+        if k is None or not is_porch(segment[k]):
+            continue
+        args = segment[k + 1:]
+        words = [a for a in args if not a.startswith("-")][:2]
+        if not words or not (words[0] == "delegate" or words[:2] in (["review", "ask"], ["review", "code"])):
+            continue
+        j = 0
+        while j < len(args):
+            arg, value = args[j], None
+            if arg in PROFILE_FLAGS and j + 1 < len(args):
+                flag, value, j = PROFILE_FLAGS[arg], args[j + 1], j + 2
+            elif "=" in arg and arg.split("=", 1)[0] in PROFILE_FLAGS:
+                name, value = arg.split("=", 1)
+                flag, j = PROFILE_FLAGS[name], j + 1
+            else:
+                j += 1
+                continue
+            found += [(flag, p) for p in value.split(",") if p]
+    return found
+
+
+def roster_tokens(line):
+    return {t.strip(".-") for t in re.split(r"[^a-z0-9.\-]+", line.lower())} - {""}
+
+
+def in_roster(profile, roster_lines):
+    profile = profile.lower()
+    return any(profile in roster_tokens(line) for line in roster_lines)
+
+
+def guard_reply(camel, reason):
+    if camel:
+        return {"decision": "deny", "reason": reason}
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                   "permissionDecisionReason": reason}}
+
+
+def cmd_guard(_args):
+    """PreToolUse hook: deny a porch launch whose profile the journal's Roster does not name.
+    Never blocks on its own errors: those go to stderr with exit 0."""
+    try:
+        event = json.load(sys.stdin)
+        if not isinstance(event, dict):
+            raise ValueError("expected a JSON object")
+        camel = "sessionId" in event or "toolName" in event
+        session = event.get("sessionId" if camel else "session_id")
+        agent = event.get("agentId" if camel else "agent_id")
+        if (isinstance(agent, str) and agent) or not isinstance(session, str) or not session:
+            return
+        if event.get("toolName" if camel else "tool_name") != ("run_command" if camel else "Bash"):
+            return
+        tool_input = event.get("toolInput" if camel else "tool_input")
+        if not isinstance(tool_input, dict):
+            raise ValueError("tool input is not a JSON object")
+        keys = ("CommandLine", "commandLine", "command") if camel else ("command",)
+        command = next((tool_input[k] for k in keys if isinstance(tool_input.get(k), str)), None)
+        if command is None:
+            raise ValueError("no command string in the tool input (looked for %s)" % ", ".join(keys))
+        pointer = load_pointer(session)
+        if pointer is None:
+            return
+        launches = porch_launches(command)
+    except ValueError as e:
+        sys.stderr.write("coordinator-mode guard: %s; not blocking.\n" % e)
+        return
+    if not launches:
+        return
+    journal = pointer["journal"]
+    lines = journal_lines(journal)
+    roster = [l for l in roster_of(lines).splitlines() if l.strip()]
+    missing = [(f, p) for f, p in launches if not in_roster(p, roster)]
+    if not missing:
+        return
+    names = ", ".join("%s %s" % fp for fp in missing)
+    if lines is None:
+        why = "the journal %s cannot be read, so the Roster is unknown." % journal
+        step = ("Restore the journal, or run `%s off` if Coordinator Mode is over, then retry."
+                % SELF)
+    else:
+        why = ("the Roster in %s does not name %s.\nRoster:\n%s" % (
+            journal, "it" if len(missing) == 1 else "them",
+            "\n".join(roster) if roster else "(empty: the journal has no '## Roster' entries)"))
+        step = ("Launch the role on the profile the Roster names for it. If this profile is right, "
+                "add it to the Roster with the user's words, or mark it as your own choice there, "
+                "then retry.")
+        if any("$" in p for _, p in missing):
+            step += " Name the profile literally, not through a shell variable, so the guard can check it."
+    reason = "Coordinator Mode guard: porch launch on %s refused: %s\n%s" % (names, why, step)
+    print(json.dumps(guard_reply(camel, reason)))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog=SCRIPT, description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -286,8 +433,10 @@ def main(argv=None):
         sub.add_parser(name, help=helptext).add_argument("--session")
     on.add_argument("--session")
     sub.add_parser("hook", help="hook entry: JSON event on stdin")
+    sub.add_parser("guard", help="PreToolUse entry: refuse porch launches off the Roster")
     args = parser.parse_args(argv)
-    {"on": cmd_on, "off": cmd_off, "status": cmd_status, "hook": cmd_hook}[args.cmd](args)
+    {"on": cmd_on, "off": cmd_off, "status": cmd_status, "hook": cmd_hook,
+     "guard": cmd_guard}[args.cmd](args)
 
 
 if __name__ == "__main__":

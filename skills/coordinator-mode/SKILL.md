@@ -191,7 +191,8 @@ Do not wait for a compaction signal to write things down; update the journal
 whenever losing the last hour would hurt. The optional hook in
 [compaction-hook.md](references/compaction-hook.md) repeats the capsule
 automatically after each compaction and is worth installing for work that runs
-for days.
+for days. Its Guard section adds a PreToolUse hook that refuses any porch
+launch on a profile the Roster does not name.
 
 A skill cannot wake a session. Unattended work over days needs something that
 does: a reminder, a scheduled prompt, or the user. Say so instead of promising it.

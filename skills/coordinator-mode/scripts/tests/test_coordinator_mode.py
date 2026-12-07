@@ -254,6 +254,91 @@ class RosterTests(Base):
         self.assertIn("Journal: " + j, r.stdout)
 
 
+class GuardTests(Base):
+    def guard(self, command, session="s1", camel=False, raw=None, **extra):
+        if camel:
+            event = {"sessionId": session, "toolName": "run_command", "toolInput": {"CommandLine": command}}
+        else:
+            event = {"session_id": session, "tool_name": "Bash", "tool_input": {"command": command}}
+        event.update(extra)
+        return self.run_cli("guard", stdin=raw if raw is not None else json.dumps(event))
+
+    def setUp(self):
+        super().setUp()
+        self.activate("s1", journal=write_journal(os.path.join(self.tmp, "j.md")))
+
+    def assert_allowed(self, r):
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+
+    def deny_reason(self, r, camel=False):
+        self.assertEqual(r.returncode, 0, r.stderr)
+        out = json.loads(r.stdout)
+        if camel:
+            self.assertEqual(out["decision"], "deny")
+            return out["reason"]
+        hso = out["hookSpecificOutput"]
+        self.assertEqual((hso["hookEventName"], hso["permissionDecision"]), ("PreToolUse", "deny"))
+        return hso["permissionDecisionReason"]
+
+    def test_roster_profiles_allowed(self):
+        for cmd in ('porch review ask -a opencode-go-deepseek-v4.1-flash "review the diff"',
+                    '"$PORCH" delegate -a devin --detach "implement X" && echo started',
+                    'cd /p && /opt/porch/scripts/porch review ask -a devin --researcher=devin "q"'):
+            with self.subTest(cmd=cmd):
+                self.assert_allowed(self.guard(cmd))
+
+    def test_off_roster_agent_denied(self):
+        r = self.guard('porch review ask -a opencode-go-deepseek-v4-pro "review the diff"')
+        reason = self.deny_reason(r)
+        self.assertIn("-a opencode-go-deepseek-v4-pro", reason)
+        self.assertIn(ROSTER.splitlines()[0], reason)
+        self.assertIn("add it to the Roster with the user's words, or mark it as your own choice there, "
+                      "then retry", reason)
+
+    def test_off_roster_researcher_denied(self):
+        reason = self.deny_reason(self.guard(
+            '"${PORCH}" review ask -a devin --researcher grok-fast --assignment "design"'))
+        self.assertIn("--researcher grok-fast", reason)
+        self.assertNotIn("-a devin", reason)
+
+    def test_non_porch_commands_allowed(self):
+        for cmd in ("ls -la", "porch delegate status RUN1", "porch --list-agents",
+                    'git commit -m "porch delegate -a opencode-go-deepseek-v4-pro"',
+                    "echo porch delegate -a grok"):
+            with self.subTest(cmd=cmd):
+                self.assert_allowed(self.guard(cmd))
+
+    def test_no_pointer_subagent_and_other_tools_silent(self):
+        bad = "porch delegate -a grok t"
+        self.assert_allowed(self.guard(bad, session="ghost"))
+        self.assert_allowed(self.guard(bad, agent_id="sub-1"))
+        self.assert_allowed(self.run_cli("guard", stdin=json.dumps(
+            {"session_id": "s1", "tool_name": "Write", "tool_input": {"command": bad}})))
+
+    def test_antigravity_payload(self):
+        self.assert_allowed(self.guard("porch delegate -a devin t", camel=True))
+        reason = self.deny_reason(self.guard("porch delegate -a grok t", camel=True), camel=True)
+        self.assertIn("-a grok", reason)
+        r = self.run_cli("guard", stdin=json.dumps(
+            {"sessionId": "s1", "toolName": "Bash", "toolInput": {"CommandLine": "porch delegate -a grok t"}}))
+        self.assert_allowed(r)
+
+    def test_unreadable_journal_denied_with_next_step(self):
+        os.remove(os.path.join(self.tmp, "j.md"))
+        reason = self.deny_reason(self.guard("porch delegate -a devin t"))
+        self.assertIn("cannot be read", reason)
+        self.assertIn(" off", reason)
+
+    def test_malformed_input_never_blocks(self):
+        for raw in ("not json", "", "[1]",
+                    json.dumps({"session_id": "s1", "tool_name": "Bash", "tool_input": "porch delegate -a x"}),
+                    json.dumps({"session_id": "s1", "tool_name": "Bash", "tool_input": {}})):
+            with self.subTest(raw=raw):
+                r = self.guard(None, raw=raw)
+                self.assertEqual((r.returncode, r.stdout), (0, ""))
+                self.assertIn("not blocking", r.stderr)
+
+
 class HookTests(Base):
     def test_nothing_without_pointer(self):
         for name in ("SessionStart", "PreCompact"):

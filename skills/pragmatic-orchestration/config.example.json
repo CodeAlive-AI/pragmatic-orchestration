@@ -186,7 +186,7 @@
       "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/glm-5.4",
-      "role": "specialist",
+      "role": "analyst",
       "effort": "max",
       "label": "OC-Go GLM-5.4"
     },
@@ -235,7 +235,7 @@
       "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/subq-savant-1.4-free",
-      "role": "specialist",
+      "role": "analyst",
       "effort": "max",
       "label": "OC-Go SubQ Savant 1.4 Free"
     },

@@ -182,6 +182,21 @@ for stale in codex-gpt-6-astra codex-gpt-6.1-sol grok-4.5 devin-swe-2 agy-gemini
   assert_not_contains "shipped catalog drops $stale" "$out" "id=\"$stale\""
 done
 
+# Every role a shipped profile declares must resolve through the role map;
+# an unknown role fails every wrapped review run of that profile.
+unknown_shipped_roles=$(python3 - "$LIB_DIR" "$SKILL_DIR/config.example.json" <<'PY'
+import json, subprocess, sys
+lib, path = sys.argv[1], sys.argv[2]
+known = set(subprocess.run(
+    ["bash", "-c", 'source "$1/common.sh"; list_roles', "_", lib],
+    capture_output=True, text=True, check=True).stdout.split())
+cfg = json.load(open(path))
+bad = sorted({str(a.get("role") or "analyst") for a in cfg.get("agents", {}).values()} - known)
+print(" ".join(bad))
+PY
+)
+assert_eq "every shipped profile role is known to the role map" "$unknown_shipped_roles" ""
+
 # Unknown command
 set +e
 "$PORCH" foobar >/dev/null 2>&1

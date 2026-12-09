@@ -557,6 +557,43 @@ class ReviewAskTests(Sandbox):
             self.assertIn("--assignment", out)
 
 
+class UnknownRoleTests(Sandbox):
+    """A profile whose role the role map does not know."""
+
+    def bad_role_env(self):
+        config = self.root / "unknown-role-config.json"
+        config.write_text(json.dumps({"agents": {
+            "bad-role": {"enabled": True, "backend": "codex-cli",
+                         "model": "gpt-5.6-sol", "effort": "high",
+                         "role": "no-such-role", "label": "Unknown Role Test"},
+        }}), encoding="utf-8")
+        return {"PORCH_CONFIG": str(config)}
+
+    def test_assignment_never_resolves_the_profile_role(self):
+        env = self.bad_role_env()
+        # The argv dump exists only past role resolution, so it proves the
+        # assignment run reached the backend with an unknown role.
+        data, _ = self.dump("bad-role", extra=("--style", "assignment"), env=env)
+        self.assertIsNotNone(data)
+        # The same profile without --assignment is still refused.
+        data, proc = self.dump("bad-role", expected=4, env=env)
+        self.assertIsNone(data)
+        self.assertIn("unknown role 'no-such-role'", proc.stderr)
+        # End to end: the assignment runs, the adviser question does not.
+        proc = self.ask("-a", "bad-role", "--assignment", "BRIEF_MARK", env=env)
+        self.assertIn("FAKE_CODEX_OK", proc.stdout)
+        proc = self.ask("-a", "bad-role", "QUESTION_MARK", env=env, expected=3)
+        self.assertIn("unknown role 'no-such-role'", proc.stderr)
+
+    def test_unknown_role_error_lists_roles_profile_and_config(self):
+        _, proc = self.dump("bad-role", expected=4, env=self.bad_role_env())
+        for needle in ("unknown role 'no-such-role'", "bad-role",
+                       "unknown-role-config.json", "known roles"):
+            self.assertIn(needle, proc.stderr)
+        for role in ("analyst", "lateral", "security", "auditor"):
+            self.assertIn(role, proc.stderr)
+
+
 class NestedGuardTests(Sandbox):
     """Porch started from a review worker's shell (PORCH_RESEARCHER_PROFILES set)."""
 

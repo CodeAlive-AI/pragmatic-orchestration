@@ -22,7 +22,7 @@ models and enabled profiles may differ from the defaults described below.
 | `enabled` | Legacy profile flag; review and delegate select an exact profile explicitly |
 | `backend` | `codex-cli`, `claude-code`, `opencode`, `grok-build`, `gemini-cli`, `devin-cli`, `antigravity-cli`, or `cursor-cli` |
 | `model` | Backend model id |
-| `role` | Analyst, lateral, or specialist role |
+| `role` | Role prompt for wrapped review prompts: `analyst` (default), `lateral`, `security`, `correctness`, `performance`, `architecture`, `consistency`, or `auditor`; not resolved under `--assignment`, and an unknown id is refused when it is |
 | `effort` | Backend reasoning effort/variant |
 | `label` | Human-readable output label |
 | `review_instructions` | Optional profile-specific instructions for non-raw review prompts |

@@ -335,9 +335,13 @@ if [[ "$RAW_MODE" -eq 1 || -n "${PORCH_RAW_PROMPT:-}" ]]; then
         || cat "$_PROMPT_USER_FILE"
     )"
 else
-    if ! ROLE_PROMPT="$(get_role_prompt "$ROLE_ID")"; then
+    # An assignment sets the role and the answer structure, so the profile's
+    # role text is never resolved: an unknown role cannot fail the run.
+    if [[ "$IS_REVIEW" -eq 1 && "$REVIEW_STYLE" == "assignment" ]]; then
+        ROLE_PROMPT=""
+    elif ! ROLE_PROMPT="$(get_role_prompt "$ROLE_ID")"; then
         rm -rf "$_PROMPT_STAGE_DIR"
-        echo "Error: unknown role '$ROLE_ID' for agent $AGENT_ID" >&2
+        echo "Error: unknown role '$ROLE_ID' for profile '$AGENT_ID' in $PORCH_CONFIG; known roles: $(list_roles | paste -sd' ' -)" >&2
         exit $EXIT_CONFIG_ERROR
     fi
     printf '%s' "$ROLE_PROMPT" > "$_PROMPT_ROLE_FILE"

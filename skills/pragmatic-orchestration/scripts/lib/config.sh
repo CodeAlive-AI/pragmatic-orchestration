@@ -7,7 +7,8 @@
 #   enabled  : bool   — is agent active for consensus runs
 #   backend  : string — codex-cli | gemini-cli | opencode | claude-code | grok-build | devin-cli | antigravity-cli | cursor-cli
 #   model    : string — model id passed to the backend
-#   role     : string — analyst (deep/precise) | lateral (broad/creative) | specialists...
+#   role     : string — analyst (default, deep/precise) | lateral (broad/creative)
+#              | security | correctness | performance | architecture | consistency | auditor
 #   label    : string — display name in reports (optional)
 #   effort   : string — reasoning effort (backend-specific)
 #   supports_delegate : bool — optional; false for review-only backends (gemini)

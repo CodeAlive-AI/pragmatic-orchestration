@@ -22,9 +22,8 @@ researcher plan and its refusals per backend, the contract text of each variant
 (the default contract stays byte-identical), the argv and environment handed to
 the Codex, Claude, OpenCode, Grok and agy fakes, the nested-porch guard, and
 the Claude stream lines that used to be counted as protocol drift.
-Current-model checks cover the explicit `codex-gpt-6.1-terra`, `codex-gpt-6.2-sol` and `codex-gpt-6.2-astra` profiles
-in both review and delegate argv, and the shipped catalog keeps no superseded
-profile (`run.sh` and `opencode_go_test.py`).
+Current-model checks cover the shipped `codex` profile in review and delegate
+argv and check that older Codex profiles are absent (`run.sh` and `opencode_go_test.py`).
 
 Quota parsing is tested offline for Codex multi-bucket limits, Grok `/usage`
 fields, fail-closed display drift, shell-safe remote paths, and one bounded retry

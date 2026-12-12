@@ -179,11 +179,15 @@ class OrchestrationTests(unittest.TestCase):
                 os.environ["OPENCODE_EFFORT"] = "low"
                 self.assertEqual(agent_settings("opencode-go-muse-spark-1.3-contributor")[0]["effort"], "low")
 
-    def test_native_devin_and_terra_profiles_reach_steerable_backends(self):
-        configs = (PORCH.parents[1] / "config.example.json", Path(self.env["PORCH_CONFIG"]))
-        profiles = (("devin", "devin-cli", "swe-2-1-xhigh", ""),
-                    ("codex-gpt-6.1-terra", "codex-cli", "gpt-6.1-terra", "xhigh"))
-        for index, config in enumerate(configs):
+    def test_native_devin_and_codex_profiles_reach_steerable_backends(self):
+        configs = (
+            (PORCH.parents[1] / "config.example.json",
+             ("codex", "codex-cli", "gpt-6.3-astra", "xhigh")),
+            (Path(self.env["PORCH_CONFIG"]),
+             ("codex-gpt-6.1-terra", "codex-cli", "gpt-6.1-terra", "xhigh")),
+        )
+        for index, (config, codex) in enumerate(configs):
+            profiles = (("devin", "devin-cli", "swe-2-1-xhigh", ""), codex)
             for profile, backend, model, effort in profiles:
                 with self.subTest(config=config, profile=profile):
                     argv_log = self.root / f"{index}-{profile}-argv.jsonl"

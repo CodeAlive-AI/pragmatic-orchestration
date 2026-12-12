@@ -111,12 +111,12 @@ Run the command from the repository the worker should inspect. The worker keeps 
 
 For a remote repository, check it out into a user-approved working directory first and run Porch there. Porch no longer owns a separate clone-and-cleanup path.
 
-### Ask GPT-6.2 Astra for a difficult second opinion
+### Ask GPT-6.3 Astra for a difficult second opinion
 
-GPT-6.2 Sol (`codex`, `high` effort) and GPT-6 Luna (`codex-gpt-6-luna`, `low` effort) join the default review pool. GPT-6.2 Astra (`codex-gpt-6.2-astra`) is disabled in the default review pool. Select it explicitly when a difficult specification or optimization plan benefits from an independent second view:
+The default `codex` profile runs GPT-6.3 Astra at `xhigh` effort.
 
 ```bash
-scripts/porch review ask --progress compact -a codex-gpt-6.2-astra \
+scripts/porch review ask --progress compact -a codex \
   "Verify SPEC.md against the implementation and identify mismatches."
 ```
 

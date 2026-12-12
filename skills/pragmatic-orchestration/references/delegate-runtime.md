@@ -134,7 +134,7 @@ RUN_ID=$("$PORCH" delegate -a codex --persist-session --detach --name implement-
 # After successful completion, review the code and deviation journal, then send only the follow-up:
 NEXT_ID=$("$PORCH" delegate -a codex --continue-run "$RUN_ID" --detach --name fix-reviewed-edge-case "Fix the reviewed edge case; keep the original constraints and journal path")
 # Or hot-swap model / effort in place while preserving the native conversation:
-ESC_ID=$("$PORCH" delegate -a codex --continue-run "$NEXT_ID" --model gpt-6.2-astra --effort xhigh --detach --name escalate-invariant "Resolve the concurrency invariant")
+ESC_ID=$("$PORCH" delegate -a codex --continue-run "$NEXT_ID" --model gpt-6.3-astra --effort max --detach --name escalate-invariant "Resolve the concurrency invariant")
 # Supervise the successor in the same way, then collect:
 "$PORCH" delegate wait "$ESC_ID"
 ```

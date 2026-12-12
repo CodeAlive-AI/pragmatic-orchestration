@@ -90,25 +90,14 @@ Non-empty environment values override profile model/effort for one invocation:
 - `AGY_MODEL`, `AGY_EFFORT`; `PORCH_BIN_AGY` overrides the `agy` binary
 - `CURSOR_MODEL`; `PORCH_BIN_CURSOR` overrides the `cursor-agent` binary. An empty model omits `--model` so the account default is used.
 
-The enabled `codex` profile uses `gpt-6.2-sol` at `high` effort, and the enabled
-`codex-gpt-6-luna` profile uses `gpt-6-luna` at `low` effort.
-User configurations are not merged with the shipped example: copy a profile
-from `config.example.json` into a user-local `config.json` or `PORCH_CONFIG` to
-use it there.
-The opt-in `codex-gpt-6.1-terra` profile uses `gpt-6.1-terra` at `xhigh`
-effort for review and delegate. `CODEX_EFFORT` overrides this default.
-It requires Codex CLI 0.159.0 or later; see the
-[official OpenAI model guide](https://learn.chatgpt.com/docs/models).
-The opt-in `codex-gpt-6.2-sol` and `codex-gpt-6.2-astra` profiles use
-`gpt-6.2-sol` and `gpt-6.2-astra` at `high` effort for review and delegate
-(both ids and the `low`/`medium`/`high`/`xhigh`/`max`/`ultra` levels verified
-with `codex debug models` on Codex CLI 0.169.0). `CODEX_EFFORT` overrides the
-effort. `codex-gpt-6.2-sol` selects the same model as the default `codex`; `codex-gpt-6.2-astra` is disabled by default. Astra does not accept `none`.
-Since 5.31.0 the example ships only the current model of each line; superseded
-profiles (GPT-5.6, GPT-6 Sol and Astra, GPT-6.1 Sol, Grok 4.5, SWE-2, Gemini 3.8
-Flash, Gemini 4 Argon and the older OpenCode Go models) are gone. An older model
-still runs with `CODEX_MODEL`, `OPENCODE_MODEL` and the other overrides above, or
-with a profile in a user-local config. The Gemini CLI and Cursor CLI backends
+The shipped `codex` profile uses `gpt-6.3-astra` at `xhigh` effort for review
+and delegate. Use [Codex CLI 0.177.3 or later](https://github.com/openai/codex/releases/tag/rust-v0.177.3)
+for bundled model support. Use `CODEX_MODEL` and `CODEX_EFFORT` to override
+the model and effort for a run.
+A user-local `config.json` or `PORCH_CONFIG` replaces the shipped example.
+To adopt this default in a custom config, update `codex` and remove any
+older Codex profiles you no longer use.
+The Gemini CLI and Cursor CLI backends
 ship no profile; add one with `"backend": "gemini-cli"` or `"cursor-cli"` to use
 them. The
 default Claude Code profile, `claude-opus`, uses `opus` at
@@ -379,4 +368,4 @@ When both providers are requested, one failure does not discard the successful
 result. Exit `0` means all requested providers succeeded, `2` means partial
 success, and `3` means all requested providers failed.
 
-Current model IDs: `gpt-6.2-sol`, [GPT-6 Luna](https://openai.com/index/introducing-gpt-6-sol-and-luna/) and [Grok 4.7](https://docs.x.ai/developers/models/grok-4.7). The default native `grok` profile uses `grok-4.7` at `high` effort. The opt-in `grok-fast` profile uses the Grok Build catalog id `grok-4.7-build-fast`, not a public xAI API id. Grok 4.7 Fast uses faster infrastructure at higher rates and is not available on the free tier; see the [Grok 4.7 guide](https://docs.x.ai/developers/grok-4-7). Existing user-local `config.json` files and environment overrides retain precedence; update them explicitly to adopt these defaults.
+The default native `grok` profile uses `grok-4.7` at `high` effort. The opt-in `grok-fast` profile uses the Grok Build catalog id `grok-4.7-build-fast`, not a public xAI API id. Grok 4.7 Fast uses faster infrastructure at higher rates and is not available on the free tier; see the [Grok 4.7 guide](https://docs.x.ai/developers/grok-4-7). Existing user-local `config.json` files and environment overrides retain precedence; update them explicitly to adopt these defaults.

@@ -4,18 +4,10 @@
     "codex": {
       "enabled": true,
       "backend": "codex-cli",
-      "model": "gpt-6.2-sol",
-      "effort": "high",
-      "role": "analyst",
-      "label": "Codex GPT-6.2 Sol"
-    },
-    "codex-gpt-6.1-terra": {
-      "enabled": false,
-      "backend": "codex-cli",
-      "model": "gpt-6.1-terra",
+      "model": "gpt-6.3-astra",
       "effort": "xhigh",
       "role": "analyst",
-      "label": "Codex GPT-6.1 Terra"
+      "label": "Codex GPT-6.3 Astra"
     },
     "opencode": {
       "enabled": false,
@@ -278,30 +270,6 @@
       "effort": "medium",
       "role": "lateral",
       "label": "Claude Haiku"
-    },
-    "codex-gpt-6-luna": {
-      "enabled": true,
-      "backend": "codex-cli",
-      "model": "gpt-6-luna",
-      "effort": "low",
-      "role": "analyst",
-      "label": "Codex GPT-6 Luna"
-    },
-    "codex-gpt-6.2-sol": {
-      "enabled": false,
-      "backend": "codex-cli",
-      "model": "gpt-6.2-sol",
-      "effort": "high",
-      "role": "analyst",
-      "label": "Codex GPT-6.2 Sol"
-    },
-    "codex-gpt-6.2-astra": {
-      "enabled": false,
-      "backend": "codex-cli",
-      "model": "gpt-6.2-astra",
-      "effort": "high",
-      "role": "analyst",
-      "label": "Codex GPT-6.2 Astra"
     }
   }
 }

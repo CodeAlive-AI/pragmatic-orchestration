@@ -98,6 +98,10 @@ The `codex-gpt-6-luna-max` and `codex-gpt-6-luna-xhigh` profiles run GPT-6 Luna,
 the cheap implementation tier of the GPT family and a line of its own, not an
 older Astra, at `max` and `xhigh` effort (both levels listed for `gpt-6-luna` by
 Codex CLI 0.177.3's model catalog, 2026-12-13).
+The `codex-gpt-6.2-sol` and `codex-gpt-6.1-terra` profiles run the current Sol
+and Terra models at `high` effort: lines of their own that the owner's roster
+names for critical and for hard implementation (owner, 2026-12-13); both ids are
+listed by the same catalog.
 A user-local `config.json` or `PORCH_CONFIG` replaces the shipped example.
 To adopt this default in a custom config, update `codex` and remove any
 older Codex profiles you no longer use.
@@ -335,7 +339,7 @@ older version is pruned by naming it:
   sent and what porch sent to it. Media modes read it. For Codex, the repeated
   `turn/diff/updated` messages (the whole turn diff again after every edit) are
   collapsed to the last one per turn.
-- A persistent Codex run (`--persist-session`, `--continue-run`) is also a
+- A persistent Codex run (the default for steerable Codex; `--continue-run`) is also a
   native Codex session holding the full history. Once that session file is on
   disk and the run ended without a backend error, the wire log is replaced by
   `raw/<agent>.native.json`, which names the session:

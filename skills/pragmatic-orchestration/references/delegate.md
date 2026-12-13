@@ -120,9 +120,10 @@ first; it is your contract."
   failure exits non-zero with its reason), or keep a
   foreground call resumable through the harness; either must permit supervision.
   `--detach` excludes `--one-shot`.
-- When later Codex follow-ups are likely, read
-  [durable continuation](delegate-runtime.md#durable-codex-follow-ups) and opt
-  into `--persist-session` at launch.
+- Steerable Codex and Claude Code runs are durable by default, so a later
+  follow-up needs no flag at launch; see
+  [durable continuation](delegate-runtime.md#durable-codex-follow-ups).
+  `--no-persist-session` makes a run ephemeral.
 
 **Name every steerable run.** The run id embeds the agent id. Pass `--name <slug>`,
 a short kebab-case slug from the task, so the id reads semantically:
@@ -264,7 +265,7 @@ the old writer has stopped and inspect its changes. Keep user model and workspac
 restrictions.
 
 Use `steer` for an active run. For a successfully completed durable Codex or
-Claude Code run (`--persist-session`), read
+Claude Code run (durable by default), read
 [durable follow-ups](delegate-runtime.md#durable-codex-follow-ups) and continue
 the latest run with `--continue-run` (pass explicit `--model` and/or `--effort`
 to hot-swap on escalation while preserving the conversation). After

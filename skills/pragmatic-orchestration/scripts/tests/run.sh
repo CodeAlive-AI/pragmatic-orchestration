@@ -170,10 +170,14 @@ assert_contains "GPT-6 Luna Max is shipped" "$out" \
   'id="codex-gpt-6-luna-max" label="Codex GPT-6 Luna Max" backend="codex-cli" model="gpt-6-luna" role="analyst" enabled="true"'
 assert_contains "GPT-6 Luna XHigh is shipped" "$out" \
   'id="codex-gpt-6-luna-xhigh" label="Codex GPT-6 Luna XHigh" backend="codex-cli" model="gpt-6-luna" role="analyst" enabled="true"'
+assert_contains "GPT-6.2 Sol is shipped for critical implementation" "$out" \
+  'id="codex-gpt-6.2-sol" label="Codex GPT-6.2 Sol" backend="codex-cli" model="gpt-6.2-sol" role="analyst" enabled="true"'
+assert_contains "GPT-6.1 Terra is shipped for hard implementation" "$out" \
+  'id="codex-gpt-6.1-terra" label="Codex GPT-6.1 Terra" backend="codex-cli" model="gpt-6.1-terra" role="analyst" enabled="true"'
 assert_contains "Kimi K3.1 Pro joins the default review pool" "$out" \
   'id="opencode-go-kimi-k3.1-pro" label="OC-Go Kimi K3.1 Pro" backend="opencode" model="opencode-go/kimi-k3.1-pro" role="analyst" enabled="true"'
 # The shipped catalog keeps only the current model of each line.
-for stale in codex-gpt-6-astra codex-gpt-6.1-sol codex-gpt-6-luna codex-gpt-6.1-terra codex-gpt-6.2-sol codex-gpt-6.2-astra grok-4.5 devin-swe-2 agy-gemini-4-argon agy-gemini-3.8-flash \
+for stale in codex-gpt-6-astra codex-gpt-6.1-sol codex-gpt-6-luna codex-gpt-6.2-astra grok-4.5 devin-swe-2 agy-gemini-4-argon agy-gemini-3.8-flash \
   devin-gemini-4-argon opencode-go-kimi-k3 opencode-go-gpt-6-luna gemini-cli cursor; do
   assert_not_contains "shipped catalog drops $stale" "$out" "id=\"$stale\""
 done
@@ -227,7 +231,7 @@ unset OPENCODE_DB OPENCODE_PASSWORD OPENCODE_SERVER_PASSWORD OPENCODE_CONFIG_CON
 
 # Production profiles must reach their native harnesses with the exact current
 # model IDs, not merely appear correctly in --list-agents output.
-for spec in 'codex gpt-6.3-astra xhigh' 'codex-gpt-6-luna-max gpt-6-luna max' 'codex-gpt-6-luna-xhigh gpt-6-luna xhigh' 'grok grok-4.7 high' 'grok-fast grok-4.7-build-fast high'; do
+for spec in 'codex gpt-6.3-astra xhigh' 'codex-gpt-6-luna-max gpt-6-luna max' 'codex-gpt-6-luna-xhigh gpt-6-luna xhigh' 'codex-gpt-6.2-sol gpt-6.2-sol high' 'codex-gpt-6.1-terra gpt-6.1-terra high' 'grok grok-4.7 high' 'grok-fast grok-4.7-build-fast high'; do
   read -r profile model effort <<< "$spec"
   for mode in review delegate; do
     env PORCH_CONFIG="$SKILL_DIR/config.example.json" PORCH_DUMP_ARGV="$TMP/current-model.json" \

@@ -128,7 +128,7 @@ choosing another action; see [exit codes](#wait-and-watch-exits).
 ## Durable Codex follow-ups
 
 ```bash
-RUN_ID=$("$PORCH" delegate -a codex --persist-session --detach --name implement-task "Implement the task")
+RUN_ID=$("$PORCH" delegate -a codex --detach --name implement-task "Implement the task")
 # Supervise until terminal using delegate.md, then collect the result:
 "$PORCH" delegate wait "$RUN_ID"
 # After successful completion, review the code and deviation journal, then send only the follow-up:
@@ -139,8 +139,10 @@ ESC_ID=$("$PORCH" delegate -a codex --continue-run "$NEXT_ID" --model gpt-6.3-as
 "$PORCH" delegate wait "$ESC_ID"
 ```
 
-Persistence is opt-in for steerable **Codex** (`thread/resume`) and **Claude Code**
-(`--resume`). `--continue-run` implies persistence, uses native resume, and
+Persistence is the default for steerable **Codex** (`thread/resume`) and **Claude
+Code** (`--resume`) since 5.33.0 (owner, 2026-12-13: a follow-up must not depend on
+a flag chosen at launch); `--no-persist-session` opts a run out, and
+`--persist-session` remains as the explicit form. `--continue-run` implies persistence, uses native resume, and
 creates a new run linked by `continued_from`; it does not reopen or change the
 old terminal run. Use `steer` for active work, `--continue-run` for the latest
 successfully completed durable turn.
@@ -187,7 +189,7 @@ The successor records `recover_session: true`; the old outcome stays unchanged.
 A failed native resume never starts a fresh session. Its successor retains the
 existing handle so, after inspecting the failure, recovery can target that latest
 failed run. Ordinary `--continue-run` still rejects unsuccessful outcomes.
-Other providers and ordinary ephemeral Codex runs have no terminal-run resume.
+Other providers and Codex or Claude Code runs started with `--no-persist-session` have no terminal-run resume.
 If native history is unavailable, a new worker remains a deliberate parent
 decision after reconciling prior effects, with an explicit remaining-work prompt.
 

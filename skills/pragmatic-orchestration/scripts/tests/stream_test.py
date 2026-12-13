@@ -387,7 +387,7 @@ class SteerableRunTest(RunCase):
         return rows, [row for row in rows if row.get("method") == "turn/diff/updated"]
 
     def test_repeated_turn_diffs_collapse_to_the_last_one(self):
-        result = self.delegate("-a", "codex", "TASK")
+        result = self.delegate("-a", "codex", "--no-persist-session", "TASK")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("FAKE_CODEX_STEER_OK", result.stdout)
         rows, diffs = self.wire_diffs()

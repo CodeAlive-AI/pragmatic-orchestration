@@ -1,4 +1,4 @@
-"""Opt-in durable conversation continuation, serialized across linked runs.
+"""Durable conversation continuation, serialized across linked runs.
 
 Supports steerable Codex (`thread/resume`) and Claude Code (`--resume`).
 A failed/uncertain turn is never replayed. Explicit recovery sends a new prompt
@@ -30,7 +30,7 @@ def _not_latest(registry: Registry, source: str, latest: Any) -> str:
     """One actionable line for a continuation that names an older run of its chain."""
     head = f"source {source} is not the latest session run"
     if not isinstance(latest, str) or not latest:
-        return f"{head}; session state names no successor; start a new run with --persist-session"
+        return f"{head}; session state names no successor; start a new run"
     try:
         meta = registry.load_meta(latest)
     except RegistryError:
@@ -63,7 +63,8 @@ def check_source(registry: Registry, source: str, *, recover_session: bool) -> D
         or handle.get("backend") not in DURABLE_BACKENDS
         or not handle.get("thread_id")
     ):
-        raise RegistryError("run has no durable session; start with --persist-session")
+        raise RegistryError("run has no durable session (it ran with --no-persist-session, on a backend "
+                            "without one, or before porch 5.33.0); start a new run for the remaining work")
     anchor = handle.get("anchor_run_id")
     if not isinstance(anchor, str) or not anchor:
         raise RegistryError("invalid session anchor")
@@ -75,7 +76,7 @@ def check_latest(registry: Registry, source: str, anchor: str) -> None:
     state_path = registry.run_path(anchor) / "session.json"
     if not state_path.is_file():
         raise RegistryError("session coordination state is missing; cannot safely continue after registry loss; "
-                            "start a new run with --persist-session for the remaining work")
+                            "start a new run for the remaining work")
     state = read_json(state_path)
     latest = state.get("latest_run_id") if isinstance(state, dict) else None
     if latest != source:
@@ -97,7 +98,7 @@ def check_identity(
     if previous.get("backend") != current.get("backend"):
         raise RegistryError(f"continue requires unchanged backend: {src} ran {previous.get('backend')}, profile "
                             f"{current.get('agent_id')} now resolves {current.get('backend')}; restore the profile "
-                            "or start a new run with --persist-session")
+                            "or start a new run")
     for field, allowed in (("model", allow_model_swap), ("effort", allow_effort_swap)):
         if not allowed and previous.get(field) != current.get(field):
             raise RegistryError(f"continue requires unchanged {field}: {src} ran {previous.get(field)!r}, "

@@ -25,6 +25,22 @@
       "role": "analyst",
       "label": "Codex GPT-6 Luna XHigh"
     },
+    "codex-gpt-6.2-sol": {
+      "enabled": true,
+      "backend": "codex-cli",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "role": "analyst",
+      "label": "Codex GPT-6.2 Sol"
+    },
+    "codex-gpt-6.1-terra": {
+      "enabled": true,
+      "backend": "codex-cli",
+      "model": "gpt-6.1-terra",
+      "effort": "high",
+      "role": "analyst",
+      "label": "Codex GPT-6.1 Terra"
+    },
     "opencode": {
       "enabled": false,
       "backend": "opencode",

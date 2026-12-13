@@ -39,7 +39,7 @@ Usage:
   porch delegate -a <exact-agent-id> [--model MODEL] [--effort LEVEL] ["task"]
   porch delegate -a <exact-agent-id> --one-shot ["task"]
   porch delegate -a <exact-agent-id> --detach ["task"]
-  porch delegate -a <codex|claude-profile> --persist-session [--detach] "task"
+  porch delegate -a <codex|claude-profile> --no-persist-session [--detach] "task"
   porch delegate -a <codex|claude-profile> --continue-run RUN_ID [--model MODEL] [--effort LEVEL] [--detach] "follow-up"
   porch delegate -a <codex|claude-profile> --continue-run RUN_ID --recover-session [--detach] "remaining work"
   porch delegate steer RUN_ID [--mode auto|queue|interrupt] [--prompt-file FILE] "guidance"

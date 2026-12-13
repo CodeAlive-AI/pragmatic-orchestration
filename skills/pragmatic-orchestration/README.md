@@ -234,12 +234,13 @@ Exit 124 means the wait expired while workers continue. `wait-any` returns JSON
 with ready ids and recent progress; collect finals with `wait` and remove consumed
 ids before waiting again. Each worker is launched separately from its working root.
 
-For Codex work that will need follow-up, start with `--persist-session`. After
-reviewing its successful result, send a new instruction with
+A steerable Codex or Claude Code run keeps its native conversation by default.
+After reviewing its successful result, send a new instruction with
 `delegate -a codex --continue-run RUN_ID "Follow-up"` from the same directory and
 profile. It creates a new run using the saved native conversation. Only the latest
 successful turn can continue; failed or ambiguous work is never replayed, and
-unavailable resume does not silently start over. Ordinary runs remain ephemeral.
+unavailable resume does not silently start over. `--no-persist-session` makes a
+run ephemeral; other backends and `--one-shot` runs are always ephemeral.
 
 ## Optional live UI
 

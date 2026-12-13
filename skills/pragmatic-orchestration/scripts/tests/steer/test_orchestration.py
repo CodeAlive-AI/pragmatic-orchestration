@@ -972,14 +972,33 @@ class OrchestrationTests(unittest.TestCase):
         third = self.cli("-a", "codex", "--continue-run", successor, "THIRD")
         self.assertEqual(third.returncode, 0, third.stderr)
 
-    def test_default_stays_ephemeral_and_cannot_continue(self):
+    def test_default_run_is_durable_and_takes_a_follow_up(self):
+        # Owner, 2026-12-13: a follow-up must not depend on a flag chosen at launch.
         p = self.cli("-a", "codex", "ordinary")
+        rid = extract_run_id(p.stderr)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertFalse(next(c for c in self.rpc_calls() if c["method"] == "thread/start")["params"]["ephemeral"])
+        self.assertTrue(self.reg.load_meta(rid)["persist_session"])
+        followup = self.cli("-a", "codex", "--continue-run", rid, "new")
+        self.assertEqual(followup.returncode, 0, followup.stderr)
+        self.assertEqual(len([c for c in self.rpc_calls() if c["method"] == "thread/resume"]), 1)
+
+    def test_opted_out_run_stays_ephemeral_and_cannot_continue(self):
+        p = self.cli("-a", "codex", "--no-persist-session", "ordinary")
         rid = extract_run_id(p.stderr)
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertTrue(next(c for c in self.rpc_calls() if c["method"] == "thread/start")["params"]["ephemeral"])
         followup = self.cli("-a", "codex", "--continue-run", rid, "new")
         self.assertNotEqual(followup.returncode, 0)
-        self.assertIn("no durable", followup.stderr)
+        self.assertIn("no durable session (it ran with --no-persist-session", followup.stderr)
+
+    def test_opting_out_conflicts_with_asking_for_a_session(self):
+        for args in (("-a", "codex", "--no-persist-session", "--persist-session", "task"),
+                     ("-a", "codex", "--no-persist-session", "--continue-run", "run_x", "task")):
+            p = self.cli(*args)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("--no-persist-session excludes", p.stderr)
+        self.assertFalse(self.rpc_calls())
 
     def test_resume_failure_never_falls_back_or_retries_old_source(self):
         rid = self.start_durable()

@@ -41,7 +41,8 @@ PROMPT_SOURCE=""  # positional | file | stdin
 STEERABLE=1
 LAUNCH_MODE="default"
 DETACH=0
-PERSIST_SESSION=0
+PERSIST_SESSION=""  # empty: the default, durable for steerable Codex and Claude Code
+NO_PERSIST_SESSION=0
 CONTINUE_RUN=""
 RECOVER_SESSION=0
 MODEL_OVERRIDE=""
@@ -90,6 +91,10 @@ while [[ $# -gt 0 ]]; do
             PERSIST_SESSION=1
             shift
             ;;
+        --no-persist-session)
+            NO_PERSIST_SESSION=1
+            shift
+            ;;
         --continue-run)
             shift
             [[ -n "${1:-}" ]] || { echo "Error: --continue-run requires RUN_ID" >&2; exit $EXIT_USAGE; }
@@ -133,7 +138,7 @@ Usage:
   porch delegate -a <exact-agent-id> [--name <slug>] [--model MODEL] [--effort LEVEL] ["task"]
   porch delegate -a <exact-agent-id> --one-shot ["task"]
   porch delegate -a <exact-agent-id> --detach ["task"]
-  porch delegate -a <codex|claude-profile> --persist-session [--detach] "task"
+  porch delegate -a <codex|claude-profile> --no-persist-session [--detach] "task"
   porch delegate -a <codex|claude-profile> --continue-run RUN_ID [--model MODEL] [--effort LEVEL] [--detach] "follow-up"
   porch delegate steer RUN_ID [--mode auto|queue|interrupt] [--prompt-file FILE] "guidance"
   porch delegate status RUN_ID [--json]
@@ -172,7 +177,10 @@ error_kind), 124 at its observation deadline, or 125 on stall. Collect finals
 with wait; acknowledge consumed ids before waiting again. Neither observer
 cancels workers.
 
---persist-session opts into durable Codex or Claude Code context.
+A steerable Codex or Claude Code run keeps its native conversation by default
+(durable), so a successful run can take a follow-up with --continue-run.
+--no-persist-session makes it ephemeral; --persist-session is the explicit form
+and refuses other backends and --one-shot.
 --continue-run RUN_ID sends only a new instruction in that session, as a new
 linked run. By default it inherits the source's model and effort (shell env
 overrides such as CODEX_MODEL/CODEX_EFFORT apply to new runs only); pass
@@ -203,7 +211,8 @@ Options:
   --steerable            Explicit alias for the default steerable session
   --one-shot             Direct non-steerable run
   --detach               Start the steerable session detached; print run_id and exit
-  --persist-session      Preserve native Codex or Claude Code conversation after completion
+  --persist-session      Keep the native Codex or Claude Code conversation (the default for them)
+  --no-persist-session   Ephemeral run: nothing to continue with --continue-run
   --continue-run RUN_ID   Continue the latest successful durable Codex/Claude run
   --recover-session      Allow --continue-run after failure/cancellation; inspect effects first
   --prompt-file <path>   Task / guidance from file
@@ -226,6 +235,11 @@ fi
 # one-shot path.
 if [[ "$DETACH" -eq 1 && "$STEERABLE" -ne 1 ]]; then
     echo "Error: --detach and --one-shot are mutually exclusive" >&2
+    exit $EXIT_USAGE
+fi
+
+if [[ "$NO_PERSIST_SESSION" -eq 1 && ( "$PERSIST_SESSION" == "1" || -n "$CONTINUE_RUN" ) ]]; then
+    echo "Error: --no-persist-session excludes --persist-session and --continue-run" >&2
     exit $EXIT_USAGE
 fi
 
@@ -306,6 +320,17 @@ fi
 if [[ "$RECOVER_SESSION" -eq 1 && -z "$CONTINUE_RUN" ]]; then
     echo "Error: --recover-session requires --continue-run" >&2
     exit $EXIT_USAGE
+fi
+
+# Owner's decision, 2026-12-13: Codex and Claude Code runs keep their session by
+# default, so a follow-up never depends on a flag chosen at launch. Other
+# backends and --one-shot have no durable session and stay ephemeral.
+if [[ -z "$PERSIST_SESSION" ]]; then
+    if [[ "$NO_PERSIST_SESSION" -eq 0 && "$STEERABLE" -eq 1 && ( "$BACKEND" == "codex-cli" || "$BACKEND" == "claude-code" ) ]]; then
+        PERSIST_SESSION=1
+    else
+        PERSIST_SESSION=0
+    fi
 fi
 
 if [[ "$PERSIST_SESSION" -eq 1 && ( "$STEERABLE" -ne 1 || ( "$BACKEND" != "codex-cli" && "$BACKEND" != "claude-code" ) ) ]]; then

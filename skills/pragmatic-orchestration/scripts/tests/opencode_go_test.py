@@ -50,7 +50,9 @@ class OpenCodeGoTests(unittest.TestCase):
                 # The oracle is a captured provider/CLI catalog, not the config.
                 expected = model["variants"][-1] if model["variants"] else "none"
                 self.assertEqual(profile["effort"], expected)
-                self.assertEqual(profile["enabled"], model["id"] == "kimi-k3.1-pro")
+                # Kimi K3.1 Pro is the default reviewer; DeepSeek V4.1 Flash is the
+                # separate reviewer of critical code in the owner's roster (2026-12-13).
+                self.assertEqual(profile["enabled"], model["id"] in {"kimi-k3.1-pro", "deepseek-v4.1-flash"})
 
     def test_every_shipped_go_profile_is_in_the_catalog(self):
         catalog = {model["id"] for model in CATALOG["models"]}

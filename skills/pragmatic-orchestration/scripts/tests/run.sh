@@ -164,8 +164,12 @@ assert_contains "Claude Haiku is selectable but disabled by default" "$out" \
   'id="claude-haiku" label="Claude Haiku" backend="claude-code" model="haiku" role="lateral" enabled="false"'
 assert_contains "Muse Spark 1.3 Contributor is selectable but disabled by default" "$out" \
   'id="opencode-go-muse-spark-1.3-contributor" label="OC-Go Muse Spark 1.3 Contributor" backend="opencode" model="opencode-go/muse-spark-1.3-contributor" role="lateral" enabled="false"'
-assert_contains "DeepSeek V4.1 Flash is selectable but disabled by default" "$out" \
-  'id="opencode-go-deepseek-v4.1-flash" label="OC-Go DeepSeek V4.1 Flash" backend="opencode" model="opencode-go/deepseek-v4.1-flash" role="analyst" enabled="false"'
+assert_contains "DeepSeek V4.1 Flash is enabled for separate review of critical code" "$out" \
+  'id="opencode-go-deepseek-v4.1-flash" label="OC-Go DeepSeek V4.1 Flash" backend="opencode" model="opencode-go/deepseek-v4.1-flash" role="analyst" enabled="true"'
+assert_contains "GPT-6 Luna Max is shipped" "$out" \
+  'id="codex-gpt-6-luna-max" label="Codex GPT-6 Luna Max" backend="codex-cli" model="gpt-6-luna" role="analyst" enabled="true"'
+assert_contains "GPT-6 Luna XHigh is shipped" "$out" \
+  'id="codex-gpt-6-luna-xhigh" label="Codex GPT-6 Luna XHigh" backend="codex-cli" model="gpt-6-luna" role="analyst" enabled="true"'
 assert_contains "Kimi K3.1 Pro joins the default review pool" "$out" \
   'id="opencode-go-kimi-k3.1-pro" label="OC-Go Kimi K3.1 Pro" backend="opencode" model="opencode-go/kimi-k3.1-pro" role="analyst" enabled="true"'
 # The shipped catalog keeps only the current model of each line.
@@ -223,7 +227,7 @@ unset OPENCODE_DB OPENCODE_PASSWORD OPENCODE_SERVER_PASSWORD OPENCODE_CONFIG_CON
 
 # Production profiles must reach their native harnesses with the exact current
 # model IDs, not merely appear correctly in --list-agents output.
-for spec in 'codex gpt-6.3-astra xhigh' 'grok grok-4.7 high' 'grok-fast grok-4.7-build-fast high'; do
+for spec in 'codex gpt-6.3-astra xhigh' 'codex-gpt-6-luna-max gpt-6-luna max' 'codex-gpt-6-luna-xhigh gpt-6-luna xhigh' 'grok grok-4.7 high' 'grok-fast grok-4.7-build-fast high'; do
   read -r profile model effort <<< "$spec"
   for mode in review delegate; do
     env PORCH_CONFIG="$SKILL_DIR/config.example.json" PORCH_DUMP_ARGV="$TMP/current-model.json" \

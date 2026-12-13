@@ -94,6 +94,10 @@ The shipped `codex` profile uses `gpt-6.3-astra` at `xhigh` effort for review
 and delegate. Use [Codex CLI 0.177.3 or later](https://github.com/openai/codex/releases/tag/rust-v0.177.3)
 for bundled model support. Use `CODEX_MODEL` and `CODEX_EFFORT` to override
 the model and effort for a run.
+The `codex-gpt-6-luna-max` and `codex-gpt-6-luna-xhigh` profiles run GPT-6 Luna,
+the cheap implementation tier of the GPT family and a line of its own, not an
+older Astra, at `max` and `xhigh` effort (both levels listed for `gpt-6-luna` by
+Codex CLI 0.177.3's model catalog, 2026-12-13).
 A user-local `config.json` or `PORCH_CONFIG` replaces the shipped example.
 To adopt this default in a custom config, update `codex` and remove any
 older Codex profiles you no longer use.
@@ -116,11 +120,13 @@ for an exact model. Kimi K3.1 Pro is in the default review pool; the others are
 opt-in. The generic `opencode` profile runs GLM-5.4. Other catalog models run
 with `OPENCODE_MODEL` or a profile in a user-local config.
 
-The disabled-by-default `opencode-go-muse-spark-1.3-contributor` and
+The `opencode-go-muse-spark-1.3-contributor` and
 `opencode-go-deepseek-v4.1-flash` profiles use the OpenCode Go catalog at
 their maximum effort (`xhigh` for Muse and `max` for DeepSeek). Select either
-explicitly with `-a`; keeping them disabled avoids changing the default review
-pool. Muse supports `minimal`, `low`, `medium`, `high`, and `xhigh`; DeepSeek
+explicitly with `-a`. DeepSeek V4.1 Flash is enabled: it is the separate
+reviewer of critical code; Muse stays disabled because of its training terms
+below. `enabled` is a legacy flag: it is printed by `--list-agents`, and
+every review and delegate run names its profile with `-a`. Muse supports `minimal`, `low`, `medium`, `high`, and `xhigh`; DeepSeek
 supports `low`, `high`, and `max`. OpenCode Go's
 privacy terms state that Muse Spark Contributor prompts and completions may be
 used for model training, the service is not zero-data-retention, and availability

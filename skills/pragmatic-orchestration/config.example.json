@@ -9,6 +9,22 @@
       "role": "analyst",
       "label": "Codex GPT-6.3 Astra"
     },
+    "codex-gpt-6-luna-max": {
+      "enabled": true,
+      "backend": "codex-cli",
+      "model": "gpt-6-luna",
+      "effort": "max",
+      "role": "analyst",
+      "label": "Codex GPT-6 Luna Max"
+    },
+    "codex-gpt-6-luna-xhigh": {
+      "enabled": true,
+      "backend": "codex-cli",
+      "model": "gpt-6-luna",
+      "effort": "xhigh",
+      "role": "analyst",
+      "label": "Codex GPT-6 Luna XHigh"
+    },
     "opencode": {
       "enabled": false,
       "backend": "opencode",
@@ -151,7 +167,7 @@
       "label": "OC-Go Muse Spark 1.3 Contributor"
     },
     "opencode-go-deepseek-v4.1-flash": {
-      "enabled": false,
+      "enabled": true,
       "backend": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "effort": "max",

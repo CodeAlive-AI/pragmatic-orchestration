@@ -38,6 +38,13 @@ different model families when the owner's configuration offers them, two when
 it offers two. All get the same brief and design freely. Tell the user in one
 line which route you chose and why.
 
+**Default architects**, when neither the user nor the owner's instructions name
+them, in order of preference: Fable, GPT Astra, Gemini Carbon, Gemini Neon,
+each at the latest version `"$PORCH" --list-agents` offers and at xhigh
+reasoning. **When the route is the full workflow, ask the user before any
+architect starts** which models to use, proposing the resolved list with exact
+versions as the recommended answer.
+
 ## The role in the full workflow
 
 - **Run it in Coordinator Mode.** Load `coordinator-mode` and enter it as that
@@ -66,8 +73,8 @@ line which route you chose and why.
   design out until theirs are in.
 - **The checker** is a model that neither wrote the chosen design nor made the
   synthesis, working alone through `"$PORCH" review ask`.
-- **Models come from the owner's instructions** and `"$PORCH" --list-agents`,
-  never from this file. Only architects start workers, and only researchers.
+- **Models come from the user's answer**, then the owner's instructions, then
+  the default architects above, resolved through `"$PORCH" --list-agents`. Only architects start workers, and only researchers.
 - **When `delegate`.** `--researcher` keeps the run read-only, and
   `--assignment` lets the brief set the role and the answer. `porch` refuses
   `--researcher` (exit 4) for a backend that cannot keep researchers

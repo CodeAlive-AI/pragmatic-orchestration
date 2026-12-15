@@ -124,28 +124,28 @@ out=$("$PORCH" --list-agents 2>/dev/null)
 assert_contains "list-agents has grok" "$out" 'id="grok"'
 assert_contains "list-agents has grok-build backend" "$out" 'backend="grok-build"'
 assert_contains "default grok profile uses Grok 4.7" "$out" \
-  'id="grok" label="Grok Test" backend="grok-build" model="grok-4.7" role="analyst" enabled="true"'
-assert_contains "Grok 4.7 Fast is selectable in the fixture" "$out" \
-  'id="grok-fast" label="Grok Fast Test" backend="grok-build" model="grok-4.7-build-fast" role="analyst" enabled="false"'
+  'id="grok" label="Grok Test" backend="grok-build" model="grok-4.7" role="analyst"'
+assert_contains "Grok 4.7 Fast is listed from the fixture" "$out" \
+  'id="grok-fast" label="Grok Fast Test" backend="grok-build" model="grok-4.7-build-fast" role="analyst"'
 
 out=$(env PORCH_CONFIG="$SKILL_DIR/config.example.json" "$PORCH" --list-agents 2>/dev/null)
 assert_contains "production config includes grok" "$out" 'id="grok"'
 assert_contains "skill-root default grok profile uses Grok 4.7" "$out" \
-  'id="grok" label="Grok 4.7 (native)" backend="grok-build" model="grok-4.7" role="analyst" enabled="true"'
-assert_contains "Grok 4.7 Fast is opt-in" "$out" \
-  'id="grok-fast" label="Grok 4.7 Fast (native)" backend="grok-build" model="grok-4.7-build-fast" role="analyst" enabled="false"'
-assert_contains "Codex Astra is enabled by default" "$out" \
-  'id="codex" label="Codex GPT-6.3 Astra" backend="codex-cli" model="gpt-6.3-astra" role="analyst" enabled="true"'
+  'id="grok" label="Grok 4.7 (native)" backend="grok-build" model="grok-4.7" role="analyst"'
+assert_contains "Grok 4.7 Fast is shipped" "$out" \
+  'id="grok-fast" label="Grok 4.7 Fast (native)" backend="grok-build" model="grok-4.7-build-fast" role="analyst"'
+assert_contains "Codex Astra is shipped" "$out" \
+  'id="codex" label="Codex GPT-6.3 Astra" backend="codex-cli" model="gpt-6.3-astra" role="analyst"'
 assert_contains "Devin SWE-2.1 XHigh is the default Devin profile" "$out" \
-  'id="devin" label="Devin SWE-2.1 XHigh" backend="devin-cli" model="swe-2-1-xhigh" role="analyst" enabled="false"'
-assert_contains "Devin SWE-2.1 Ultrafast is selectable but disabled by default" "$out" \
-  'id="devin-swe-2-1-ultrafast" label="Devin SWE-2.1 Ultrafast XHigh (only when Ultrafast is named)" backend="devin-cli" model="swe-2-1-xhigh-lightning" role="analyst" enabled="false"'
-assert_contains "Antigravity Gemini 4 Carbon is opt-in for accounts with access" "$out" \
-  'id="agy-gemini-4-carbon" label="Antigravity Gemini 4 Carbon High (limited access)" backend="antigravity-cli" model="gemini-4-carbon" role="lateral" enabled="false"'
-assert_contains "Antigravity Gemini 4 Carbon Medium and Low are opt-in" "$out" \
-  'id="agy-gemini-4-carbon-medium" label="Antigravity Gemini 4 Carbon Medium (limited access)" backend="antigravity-cli" model="gemini-4-carbon" role="lateral" enabled="false"'
-assert_contains "Antigravity Gemini 4 Carbon Low is opt-in" "$out" \
-  'id="agy-gemini-4-carbon-low" label="Antigravity Gemini 4 Carbon Low (limited access)" backend="antigravity-cli" model="gemini-4-carbon" role="lateral" enabled="false"'
+  'id="devin" label="Devin SWE-2.1 XHigh" backend="devin-cli" model="swe-2-1-xhigh" role="analyst"'
+assert_contains "Devin SWE-2.1 Ultrafast is shipped" "$out" \
+  'id="devin-swe-2-1-ultrafast" label="Devin SWE-2.1 Ultrafast XHigh (only when Ultrafast is named)" backend="devin-cli" model="swe-2-1-xhigh-lightning" role="analyst"'
+assert_contains "Antigravity Gemini 4 Carbon is shipped for accounts with access" "$out" \
+  'id="agy-gemini-4-carbon" label="Antigravity Gemini 4 Carbon High (limited access)" backend="antigravity-cli" model="gemini-4-carbon" role="lateral"'
+assert_contains "Antigravity Gemini 4 Carbon Medium is shipped" "$out" \
+  'id="agy-gemini-4-carbon-medium" label="Antigravity Gemini 4 Carbon Medium (limited access)" backend="antigravity-cli" model="gemini-4-carbon" role="lateral"'
+assert_contains "Antigravity Gemini 4 Carbon Low is shipped" "$out" \
+  'id="agy-gemini-4-carbon-low" label="Antigravity Gemini 4 Carbon Low (limited access)" backend="antigravity-cli" model="gemini-4-carbon" role="lateral"'
 for level in "" -xhigh -medium -low; do
   case "$level" in
     "") label_level=High ;;
@@ -153,29 +153,29 @@ for level in "" -xhigh -medium -low; do
     -medium) label_level=Medium ;;
     -low) label_level=Low ;;
   esac
-  assert_contains "Antigravity Gemini 4 Hydrogen$level is selectable but disabled by default" "$out" \
-    "id=\"agy-gemini-4-hydrogen$level\" label=\"Antigravity Gemini 4 Hydrogen $label_level\" backend=\"antigravity-cli\" model=\"gemini-4-hydrogen\" role=\"lateral\" enabled=\"false\""
-  assert_contains "Antigravity Gemini 4 Neon$level is selectable but disabled by default" "$out" \
-    "id=\"agy-gemini-4-neon$level\" label=\"Antigravity Gemini 4 Neon $label_level\" backend=\"antigravity-cli\" model=\"gemini-4-neon\" role=\"lateral\" enabled=\"false\""
+  assert_contains "Antigravity Gemini 4 Hydrogen$level is shipped" "$out" \
+    "id=\"agy-gemini-4-hydrogen$level\" label=\"Antigravity Gemini 4 Hydrogen $label_level\" backend=\"antigravity-cli\" model=\"gemini-4-hydrogen\" role=\"lateral\""
+  assert_contains "Antigravity Gemini 4 Neon$level is shipped" "$out" \
+    "id=\"agy-gemini-4-neon$level\" label=\"Antigravity Gemini 4 Neon $label_level\" backend=\"antigravity-cli\" model=\"gemini-4-neon\" role=\"lateral\""
 done
-assert_contains "Claude Fable remains selectable but disabled by default" "$out" \
-  'id="claude-fable" label="Claude Fable" backend="claude-code" model="fable" role="analyst" enabled="false"'
-assert_contains "Claude Haiku is selectable but disabled by default" "$out" \
-  'id="claude-haiku" label="Claude Haiku" backend="claude-code" model="haiku" role="lateral" enabled="false"'
-assert_contains "Muse Spark 1.3 Contributor is selectable but disabled by default" "$out" \
-  'id="opencode-go-muse-spark-1.3-contributor" label="OC-Go Muse Spark 1.3 Contributor" backend="opencode" model="opencode-go/muse-spark-1.3-contributor" role="lateral" enabled="false"'
-assert_contains "DeepSeek V4.1 Flash is enabled for separate review of critical code" "$out" \
-  'id="opencode-go-deepseek-v4.1-flash" label="OC-Go DeepSeek V4.1 Flash" backend="opencode" model="opencode-go/deepseek-v4.1-flash" role="analyst" enabled="true"'
+assert_contains "Claude Fable is shipped" "$out" \
+  'id="claude-fable" label="Claude Fable" backend="claude-code" model="fable" role="analyst"'
+assert_contains "Claude Haiku is shipped" "$out" \
+  'id="claude-haiku" label="Claude Haiku" backend="claude-code" model="haiku" role="lateral"'
+assert_contains "Muse Spark 1.3 Contributor is shipped" "$out" \
+  'id="opencode-go-muse-spark-1.3-contributor" label="OC-Go Muse Spark 1.3 Contributor" backend="opencode" model="opencode-go/muse-spark-1.3-contributor" role="lateral"'
+assert_contains "DeepSeek V4.1 Flash is shipped for separate review of critical code" "$out" \
+  'id="opencode-go-deepseek-v4.1-flash" label="OC-Go DeepSeek V4.1 Flash" backend="opencode" model="opencode-go/deepseek-v4.1-flash" role="analyst"'
 assert_contains "GPT-6 Luna Max is shipped" "$out" \
-  'id="codex-gpt-6-luna-max" label="Codex GPT-6 Luna Max" backend="codex-cli" model="gpt-6-luna" role="analyst" enabled="true"'
+  'id="codex-gpt-6-luna-max" label="Codex GPT-6 Luna Max" backend="codex-cli" model="gpt-6-luna" role="analyst"'
 assert_contains "GPT-6 Luna XHigh is shipped" "$out" \
-  'id="codex-gpt-6-luna-xhigh" label="Codex GPT-6 Luna XHigh" backend="codex-cli" model="gpt-6-luna" role="analyst" enabled="true"'
+  'id="codex-gpt-6-luna-xhigh" label="Codex GPT-6 Luna XHigh" backend="codex-cli" model="gpt-6-luna" role="analyst"'
 assert_contains "GPT-6.2 Sol is shipped for critical implementation" "$out" \
-  'id="codex-gpt-6.2-sol" label="Codex GPT-6.2 Sol" backend="codex-cli" model="gpt-6.2-sol" role="analyst" enabled="true"'
+  'id="codex-gpt-6.2-sol" label="Codex GPT-6.2 Sol" backend="codex-cli" model="gpt-6.2-sol" role="analyst"'
 assert_contains "GPT-6.1 Terra is shipped for hard implementation" "$out" \
-  'id="codex-gpt-6.1-terra" label="Codex GPT-6.1 Terra" backend="codex-cli" model="gpt-6.1-terra" role="analyst" enabled="true"'
-assert_contains "Kimi K3.1 Pro joins the default review pool" "$out" \
-  'id="opencode-go-kimi-k3.1-pro" label="OC-Go Kimi K3.1 Pro" backend="opencode" model="opencode-go/kimi-k3.1-pro" role="analyst" enabled="true"'
+  'id="codex-gpt-6.1-terra" label="Codex GPT-6.1 Terra" backend="codex-cli" model="gpt-6.1-terra" role="analyst"'
+assert_contains "Kimi K3.1 Pro is shipped" "$out" \
+  'id="opencode-go-kimi-k3.1-pro" label="OC-Go Kimi K3.1 Pro" backend="opencode" model="opencode-go/kimi-k3.1-pro" role="analyst"'
 # The shipped catalog keeps only the current model of each line.
 for stale in codex-gpt-6-astra codex-gpt-6.1-sol codex-gpt-6-luna codex-gpt-6.2-astra grok-4.5 devin-swe-2 agy-gemini-4-argon agy-gemini-3.8-flash \
   devin-gemini-4-argon opencode-go-kimi-k3 opencode-go-gpt-6-luna gemini-cli cursor; do
@@ -196,6 +196,33 @@ print(" ".join(bad))
 PY
 )
 assert_eq "every shipped profile role is known to the role map" "$unknown_shipped_roles" ""
+
+# A profile field must have a reader. "enabled" outlived its reader by a month
+# and agents took it for an off switch (owner, 2026-12-15): a field that porch
+# does not read must not ship. Add a field here only with the code that reads it.
+unread_profile_fields=$(python3 - "$SKILL_DIR/config.example.json" "$FIX/test-config.json" <<'PY'
+import json, sys
+read = {"backend", "model", "role", "effort", "label",
+        "review_instructions", "supports_delegate", "web_search"}
+bad = set()
+for path in sys.argv[1:]:
+    for agent in json.load(open(path)).get("agents", {}).values():
+        bad |= set(agent) - read
+print(" ".join(sorted(bad)))
+PY
+)
+assert_eq "shipped profiles carry only fields porch reads" "$unread_profile_fields" ""
+assert_not_contains "list-agents prints no enabled flag" "$out" "enabled="
+
+legacy_dir=$(mktemp -d)
+legacy_cfg="$legacy_dir/legacy-enabled-config.json"
+printf '%s' '{"agents":{"legacy":{"enabled":false,"backend":"codex-cli","model":"m"}}}' > "$legacy_cfg"
+legacy_err=$(env PORCH_CONFIG="$legacy_cfg" "$PORCH" --list-agents 2>&1 >/dev/null)
+legacy_out=$(env PORCH_CONFIG="$legacy_cfg" "$PORCH" --list-agents 2>/dev/null)
+assert_contains "a legacy enabled key draws a warning" "$legacy_err" '"enabled" profile field was removed and is ignored'
+assert_contains "the warning names the profile" "$legacy_err" "(legacy)"
+assert_contains "a legacy enabled key does not hide the profile" "$legacy_out" 'id="legacy"'
+rm -rf "$legacy_dir"
 
 # Unknown command
 set +e

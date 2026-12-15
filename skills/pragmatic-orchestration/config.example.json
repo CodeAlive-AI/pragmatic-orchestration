@@ -2,7 +2,6 @@
   "_comment": "Example porch config (v5). Copy over config.json or set PORCH_CONFIG. JSON ignores _comment.",
   "agents": {
     "codex": {
-      "enabled": true,
       "backend": "codex-cli",
       "model": "gpt-6.3-astra",
       "effort": "xhigh",
@@ -10,7 +9,6 @@
       "label": "Codex GPT-6.3 Astra"
     },
     "codex-gpt-6-luna-max": {
-      "enabled": true,
       "backend": "codex-cli",
       "model": "gpt-6-luna",
       "effort": "max",
@@ -18,7 +16,6 @@
       "label": "Codex GPT-6 Luna Max"
     },
     "codex-gpt-6-luna-xhigh": {
-      "enabled": true,
       "backend": "codex-cli",
       "model": "gpt-6-luna",
       "effort": "xhigh",
@@ -26,7 +23,6 @@
       "label": "Codex GPT-6 Luna XHigh"
     },
     "codex-gpt-6.2-sol": {
-      "enabled": true,
       "backend": "codex-cli",
       "model": "gpt-6.2-sol",
       "effort": "high",
@@ -34,7 +30,6 @@
       "label": "Codex GPT-6.2 Sol"
     },
     "codex-gpt-6.1-terra": {
-      "enabled": true,
       "backend": "codex-cli",
       "model": "gpt-6.1-terra",
       "effort": "high",
@@ -42,7 +37,6 @@
       "label": "Codex GPT-6.1 Terra"
     },
     "opencode": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/glm-5.4",
       "effort": "max",
@@ -50,7 +44,6 @@
       "label": "OpenCode GLM-5.4"
     },
     "grok": {
-      "enabled": true,
       "backend": "grok-build",
       "model": "grok-4.7",
       "effort": "high",
@@ -58,7 +51,6 @@
       "label": "Grok 4.7 (native)"
     },
     "grok-fast": {
-      "enabled": false,
       "backend": "grok-build",
       "model": "grok-4.7-build-fast",
       "effort": "high",
@@ -66,28 +58,24 @@
       "label": "Grok 4.7 Fast (native)"
     },
     "devin": {
-      "enabled": false,
       "backend": "devin-cli",
       "model": "swe-2-1-xhigh",
       "role": "analyst",
       "label": "Devin SWE-2.1 XHigh"
     },
     "devin-swe-2-1-ultrafast": {
-      "enabled": false,
       "backend": "devin-cli",
       "model": "swe-2-1-xhigh-lightning",
       "role": "analyst",
       "label": "Devin SWE-2.1 Ultrafast XHigh (only when Ultrafast is named)"
     },
     "devin-swe-2-flash-max": {
-      "enabled": false,
       "backend": "devin-cli",
       "model": "swe-2-flash-max",
       "role": "analyst",
       "label": "Devin SWE-2 Flash Max"
     },
     "agy-gemini-4-carbon": {
-      "enabled": false,
       "backend": "antigravity-cli",
       "model": "gemini-4-carbon",
       "effort": "high",
@@ -95,7 +83,6 @@
       "label": "Antigravity Gemini 4 Carbon High (limited access)"
     },
     "agy-gemini-4-carbon-medium": {
-      "enabled": false,
       "backend": "antigravity-cli",
       "model": "gemini-4-carbon",
       "effort": "medium",
@@ -103,7 +90,6 @@
       "label": "Antigravity Gemini 4 Carbon Medium (limited access)"
     },
     "agy-gemini-4-carbon-low": {
-      "enabled": false,
       "backend": "antigravity-cli",
       "model": "gemini-4-carbon",
       "effort": "low",
@@ -111,7 +97,6 @@
       "label": "Antigravity Gemini 4 Carbon Low (limited access)"
     },
     "agy-gemini-4-hydrogen": {
-      "enabled": false,
       "backend": "antigravity-cli",
       "model": "gemini-4-hydrogen",
       "effort": "high",
@@ -119,7 +104,6 @@
       "label": "Antigravity Gemini 4 Hydrogen High"
     },
     "agy-gemini-4-hydrogen-xhigh": {
-      "enabled": false,
       "backend": "antigravity-cli",
       "model": "gemini-4-hydrogen",
       "effort": "xhigh",
@@ -127,7 +111,6 @@
       "label": "Antigravity Gemini 4 Hydrogen XHigh"
     },
     "agy-gemini-4-hydrogen-medium": {
-      "enabled": false,
       "backend": "antigravity-cli",
       "model": "gemini-4-hydrogen",
       "effort": "medium",
@@ -135,7 +118,6 @@
       "label": "Antigravity Gemini 4 Hydrogen Medium"
     },
     "agy-gemini-4-hydrogen-low": {
-      "enabled": false,
       "backend": "antigravity-cli",
       "model": "gemini-4-hydrogen",
       "effort": "low",
@@ -143,7 +125,6 @@
       "label": "Antigravity Gemini 4 Hydrogen Low"
     },
     "agy-gemini-4-neon": {
-      "enabled": false,
       "backend": "antigravity-cli",
       "model": "gemini-4-neon",
       "effort": "high",
@@ -151,7 +132,6 @@
       "label": "Antigravity Gemini 4 Neon High"
     },
     "agy-gemini-4-neon-xhigh": {
-      "enabled": false,
       "backend": "antigravity-cli",
       "model": "gemini-4-neon",
       "effort": "xhigh",
@@ -159,7 +139,6 @@
       "label": "Antigravity Gemini 4 Neon XHigh"
     },
     "agy-gemini-4-neon-medium": {
-      "enabled": false,
       "backend": "antigravity-cli",
       "model": "gemini-4-neon",
       "effort": "medium",
@@ -167,7 +146,6 @@
       "label": "Antigravity Gemini 4 Neon Medium"
     },
     "agy-gemini-4-neon-low": {
-      "enabled": false,
       "backend": "antigravity-cli",
       "model": "gemini-4-neon",
       "effort": "low",
@@ -175,7 +153,6 @@
       "label": "Antigravity Gemini 4 Neon Low"
     },
     "opencode-go-muse-spark-1.3-contributor": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/muse-spark-1.3-contributor",
       "effort": "xhigh",
@@ -183,7 +160,6 @@
       "label": "OC-Go Muse Spark 1.3 Contributor"
     },
     "opencode-go-deepseek-v4.1-flash": {
-      "enabled": true,
       "backend": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "effort": "max",
@@ -191,7 +167,6 @@
       "label": "OC-Go DeepSeek V4.1 Flash"
     },
     "opencode-go-deepseek-v4-pro": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/deepseek-v4-pro",
       "effort": "max",
@@ -199,7 +174,6 @@
       "label": "OC-Go DeepSeek V4 Pro"
     },
     "opencode-go-glm-5.3-flash": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/glm-5.3-flash",
       "effort": "max",
@@ -207,7 +181,6 @@
       "label": "OC-Go GLM-5.3-Flash"
     },
     "opencode-go-glm-5.4": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/glm-5.4",
       "role": "analyst",
@@ -215,7 +188,6 @@
       "label": "OC-Go GLM-5.4"
     },
     "opencode-go-kimi-k3.1-pro": {
-      "enabled": true,
       "backend": "opencode",
       "model": "opencode-go/kimi-k3.1-pro",
       "effort": "max",
@@ -224,7 +196,6 @@
       "review_instructions": "Treat every review as an adversarial audit. Assume defects exist until repository evidence disproves them; never default to 'looks fine'. Inspect the changed and affected code exhaustively: callers, tests, error and cancellation paths, concurrency, data boundaries, configuration, and operational failure modes. Do not stop after the first issue and do not praise the implementation. Seek the maximum number of concrete, consequential defects — but never invent findings. Report only evidence-validated issues, and conclude 'no findings' only after completing this inspection."
     },
     "opencode-go-minimax-m4": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/minimax-m4",
       "effort": "max",
@@ -232,7 +203,6 @@
       "label": "OC-Go MiniMax M4"
     },
     "opencode-go-minimax-m3.1-flash": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/minimax-m3.1-flash",
       "effort": "max",
@@ -240,7 +210,6 @@
       "label": "OC-Go MiniMax M3.1 Flash"
     },
     "opencode-go-qwen4-max": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/qwen4-max",
       "effort": "xhigh",
@@ -248,7 +217,6 @@
       "label": "OC-Go Qwen4 Max"
     },
     "opencode-go-qwen3.8-flash": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/qwen3.8-flash",
       "effort": "xhigh",
@@ -256,7 +224,6 @@
       "label": "OC-Go Qwen3.8 Flash"
     },
     "opencode-go-subq-savant-1.4-free": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/subq-savant-1.4-free",
       "role": "analyst",
@@ -264,7 +231,6 @@
       "label": "OC-Go SubQ Savant 1.4 Free"
     },
     "claude-code": {
-      "enabled": false,
       "backend": "claude-code",
       "model": "opus",
       "effort": "medium",
@@ -272,7 +238,6 @@
       "label": "Claude Opus"
     },
     "claude-opus": {
-      "enabled": true,
       "backend": "claude-code",
       "model": "opus",
       "effort": "medium",
@@ -280,7 +245,6 @@
       "label": "Claude Opus"
     },
     "claude-fable": {
-      "enabled": false,
       "backend": "claude-code",
       "model": "fable",
       "effort": "high",
@@ -288,7 +252,6 @@
       "label": "Claude Fable"
     },
     "claude-sonnet": {
-      "enabled": false,
       "backend": "claude-code",
       "model": "sonnet",
       "effort": "high",
@@ -296,7 +259,6 @@
       "label": "Claude Sonnet"
     },
     "claude-haiku": {
-      "enabled": false,
       "backend": "claude-code",
       "model": "haiku",
       "effort": "medium",

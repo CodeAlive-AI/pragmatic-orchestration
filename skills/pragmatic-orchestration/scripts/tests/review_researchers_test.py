@@ -563,7 +563,7 @@ class UnknownRoleTests(Sandbox):
     def bad_role_env(self):
         config = self.root / "unknown-role-config.json"
         config.write_text(json.dumps({"agents": {
-            "bad-role": {"enabled": True, "backend": "codex-cli",
+            "bad-role": {"backend": "codex-cli",
                          "model": "gpt-5.6-sol", "effort": "high",
                          "role": "no-such-role", "label": "Unknown Role Test"},
         }}), encoding="utf-8")

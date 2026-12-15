@@ -171,7 +171,6 @@ class OrchestrationTests(unittest.TestCase):
                 self.assertEqual(backend, "opencode")
                 self.assertEqual(model, "opencode-go/muse-spark-1.3-contributor")
                 self.assertEqual(agent["effort"], "xhigh")
-                self.assertFalse(agent["enabled"])
                 adapter = OpenCodeAdapter(binary=binary, model=model, effort=agent["effort"],
                                           cwd=str(self.root), artifacts_dir=str(self.root))
                 self.assertEqual(adapter._model_ref(), {"providerID": "opencode-go",

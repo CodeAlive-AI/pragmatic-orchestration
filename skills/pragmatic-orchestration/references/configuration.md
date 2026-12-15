@@ -15,11 +15,13 @@ Authentication stays with each harness.
 
 Profiles live in `config.json`; set `PORCH_CONFIG` to use another file.
 The local file replaces the shipped example rather than merging with it, so its
-models and enabled profiles may differ from the defaults described below.
+profiles and models may differ from the defaults described below. Profiles have
+no on/off switch: every review and delegate run names its profile with `-a`.
+The former `enabled` field was removed in 5.34.0; a user-local config that still
+has it works unchanged, and `--list-agents` warns until the key is deleted.
 
 | Field | Purpose |
 |---|---|
-| `enabled` | Legacy profile flag; review and delegate select an exact profile explicitly |
 | `backend` | `codex-cli`, `claude-code`, `opencode`, `grok-build`, `gemini-cli`, `devin-cli`, `antigravity-cli`, or `cursor-cli` |
 | `model` | Backend model id |
 | `role` | Role prompt for wrapped review prompts: `analyst` (default), `lateral`, `security`, `correctness`, `performance`, `architecture`, `consistency`, or `auditor`; not resolved under `--assignment`, and an unknown id is refused when it is |
@@ -53,7 +55,6 @@ on, and a `websearch` key already in your `OPENCODE_CONFIG_CONTENT` wins.
 
 ```json
 "opencode-go-deepseek-v4-pro-offline": {
-  "enabled": false,
   "backend": "opencode",
   "model": "opencode-go/deepseek-v4-pro",
   "effort": "max",
@@ -109,8 +110,8 @@ The Gemini CLI and Cursor CLI backends
 ship no profile; add one with `"backend": "gemini-cli"` or `"cursor-cli"` to use
 them. The
 default Claude Code profile, `claude-opus`, uses `opus` at
-`medium` effort. `claude-code` is a disabled alias with the same model and
-effort. The opt-in `claude-fable` and `claude-sonnet` profiles use `fable` and
+`medium` effort. `claude-code` is an alias with the same model and
+effort. The `claude-fable` and `claude-sonnet` profiles use `fable` and
 `sonnet` at `high` effort; `claude-haiku` uses `haiku` at `medium` effort.
 These [Claude Code aliases](https://code.claude.com/docs/en/model-config#model-aliases)
 can resolve to different versions depending on provider, CLI version, and
@@ -120,17 +121,15 @@ fields and add `claude-haiku` to adopt these profiles.
 The [OpenCode Go profiles](opencode-go.md) cover the current flagship and
 fast model of each lab (DeepSeek, GLM, Kimi, Qwen, MiniMax) plus Muse Spark and
 SubQ Savant, each at its top reasoning variant. Use `-a opencode-go-<model-id>`
-for an exact model. Kimi K3.1 Pro is in the default review pool; the others are
-opt-in. The generic `opencode` profile runs GLM-5.4. Other catalog models run
+for an exact model. The generic `opencode` profile runs GLM-5.4. Other catalog models run
 with `OPENCODE_MODEL` or a profile in a user-local config.
 
 The `opencode-go-muse-spark-1.3-contributor` and
 `opencode-go-deepseek-v4.1-flash` profiles use the OpenCode Go catalog at
 their maximum effort (`xhigh` for Muse and `max` for DeepSeek). Select either
-explicitly with `-a`. DeepSeek V4.1 Flash is enabled: it is the separate
-reviewer of critical code; Muse stays disabled because of its training terms
-below. `enabled` is a legacy flag: it is printed by `--list-agents`, and
-every review and delegate run names its profile with `-a`. Muse supports `minimal`, `low`, `medium`, `high`, and `xhigh`; DeepSeek
+explicitly with `-a`. DeepSeek V4.1 Flash is the separate reviewer of critical
+code; do not choose Muse for sensitive work because of its training terms
+below. Muse supports `minimal`, `low`, `medium`, `high`, and `xhigh`; DeepSeek
 supports `low`, `high`, and `max`. OpenCode Go's
 privacy terms state that Muse Spark Contributor prompts and completions may be
 used for model training, the service is not zero-data-retention, and availability
@@ -142,7 +141,7 @@ Devin's default model is SWE-2.1 (`devin`); `devin-swe-2-flash-max` keeps SWE-2 
 The disabled-by-default `devin` profile uses Devin CLI's `swe-2-1-xhigh` model (SWE-2.1
 at xhigh effort; the family also has `swe-2-1-low`, `swe-2-1-medium`, `swe-2-1`,
 `swe-2-1-high` and `swe-2-1-max`, plus the `-lightning`-suffixed Ultrafast tier
-served about ten times faster — see `devin models`). The opt-in
+served about ten times faster — see `devin models`). The
 `devin-swe-2-1-ultrafast` profile selects `swe-2-1-xhigh-lightning` and is chosen
 only when the user names Ultrafast; standard SWE-2.1 generates at roughly a tenth
 of Ultrafast's speed, so Ultrafast suits deadline-sensitive work while the promo
@@ -164,17 +163,17 @@ thinking level fails the launch instead of falling back to the account default.
 agy 1.5.25 no longer offers Gemini 4 Argon or Gemini 3.8 Flash ("not recognized
 as a known model"), so their profiles were removed.
 
-The opt-in `agy-gemini-4-hydrogen*` profiles select Gemini 4 Hydrogen, one
+The `agy-gemini-4-hydrogen*` profiles select Gemini 4 Hydrogen, one
 profile per thinking level: `agy-gemini-4-hydrogen` (`high`),
 `agy-gemini-4-hydrogen-xhigh`, `-medium` and `-low`. `agy models` lists
 `gemini-4-hydrogen-low|medium|high|xhigh` (verified on agy 1.5.10); `--effort`
 accepts `low|medium|high|xhigh|max`, so `xhigh` is Hydrogen's top level.
 
-The opt-in `agy-gemini-4-neon*` profiles select Gemini 4 Neon the same way:
+The `agy-gemini-4-neon*` profiles select Gemini 4 Neon the same way:
 `agy-gemini-4-neon` (`high`), `agy-gemini-4-neon-xhigh`, `-medium` and `-low`.
 `agy models` lists `gemini-4-neon-low|medium|high|xhigh` (verified on agy 1.5.12).
 
-The opt-in `agy-gemini-4-carbon*` profiles target Gemini 4 Carbon, announced
+The `agy-gemini-4-carbon*` profiles target Gemini 4 Carbon, announced
 on 2026-10-28 ([Google](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-carbon/))
 and so far available only to selected cyber defenders through Google's
 Fairwind Program: `agy-gemini-4-carbon` (`high`), `-medium` and `-low`
@@ -378,4 +377,4 @@ When both providers are requested, one failure does not discard the successful
 result. Exit `0` means all requested providers succeeded, `2` means partial
 success, and `3` means all requested providers failed.
 
-The default native `grok` profile uses `grok-4.7` at `high` effort. The opt-in `grok-fast` profile uses the Grok Build catalog id `grok-4.7-build-fast`, not a public xAI API id. Grok 4.7 Fast uses faster infrastructure at higher rates and is not available on the free tier; see the [Grok 4.7 guide](https://docs.x.ai/developers/grok-4-7). Existing user-local `config.json` files and environment overrides retain precedence; update them explicitly to adopt these defaults.
+The default native `grok` profile uses `grok-4.7` at `high` effort. The `grok-fast` profile uses the Grok Build catalog id `grok-4.7-build-fast`, not a public xAI API id. Grok 4.7 Fast uses faster infrastructure at higher rates and is not available on the free tier; see the [Grok 4.7 guide](https://docs.x.ai/developers/grok-4-7). Existing user-local `config.json` files and environment overrides retain precedence; update them explicitly to adopt these defaults.

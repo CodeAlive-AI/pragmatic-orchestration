@@ -1,7 +1,6 @@
 {
   "agents": {
     "codex": {
-      "enabled": true,
       "backend": "codex-cli",
       "model": "gpt-5.6-sol",
       "effort": "high",
@@ -9,7 +8,6 @@
       "label": "Codex Test"
     },
     "codex-gpt-6.1-terra": {
-      "enabled": false,
       "backend": "codex-cli",
       "model": "gpt-6.1-terra",
       "effort": "xhigh",
@@ -17,7 +15,6 @@
       "label": "Codex GPT-6.1 Terra Test"
     },
     "claude-code": {
-      "enabled": true,
       "backend": "claude-code",
       "model": "claude-opus-5-5",
       "effort": "medium",
@@ -25,7 +22,6 @@
       "label": "Claude Opus 5.5 Test"
     },
     "opencode": {
-      "enabled": true,
       "backend": "opencode",
       "model": "opencode-go/glm-5.2",
       "effort": "max",
@@ -33,7 +29,6 @@
       "label": "OpenCode Test"
     },
     "opencode-go-kimi-k3": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/kimi-k3",
       "effort": "max",
@@ -42,7 +37,6 @@
       "review_instructions": "KIMI_K3_ADVERSARIAL_REVIEW_MARKER"
     },
     "opencode-go-gemini-4-argon-contributor": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/gemini-4-argon-contributor",
       "effort": "high",
@@ -50,7 +44,6 @@
       "label": "OC-Go Gemini 4 Argon Contributor Test"
     },
     "opencode-go-muse-spark-1.3-contributor": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/muse-spark-1.3-contributor",
       "effort": "xhigh",
@@ -58,7 +51,6 @@
       "label": "OC-Go Muse Spark 1.3 Contributor Test"
     },
     "opencode-go-deepseek-v4.1-flash": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "effort": "max",
@@ -66,7 +58,6 @@
       "label": "OC-Go DeepSeek V4.1 Flash Test"
     },
     "opencode-web-search-decline": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/glm-5.2",
       "effort": "max",
@@ -75,7 +66,6 @@
       "label": "OpenCode Web Search Declined Test"
     },
     "opencode-web-search-allow": {
-      "enabled": false,
       "backend": "opencode",
       "model": "opencode-go/glm-5.2",
       "effort": "max",
@@ -84,7 +74,6 @@
       "label": "OpenCode Web Search Allowed Test"
     },
     "grok": {
-      "enabled": true,
       "backend": "grok-build",
       "model": "grok-4.7",
       "effort": "high",
@@ -92,7 +81,6 @@
       "label": "Grok Test"
     },
     "grok-fast": {
-      "enabled": false,
       "backend": "grok-build",
       "model": "grok-4.7-build-fast",
       "effort": "high",
@@ -100,21 +88,18 @@
       "label": "Grok Fast Test"
     },
     "devin": {
-      "enabled": true,
       "backend": "devin-cli",
       "model": "swe-2-1-xhigh",
       "role": "analyst",
       "label": "Devin SWE-2.1 XHigh Test"
     },
     "devin-gemini-4-argon": {
-      "enabled": false,
       "backend": "devin-cli",
       "model": "gemini-4-argon-high",
       "role": "lateral",
       "label": "Devin Gemini 4 Argon High Test"
     },
     "agy": {
-      "enabled": true,
       "backend": "antigravity-cli",
       "model": "gemini-4-argon",
       "effort": "high",
@@ -122,7 +107,6 @@
       "label": "Antigravity Gemini 4 Argon Test"
     },
     "gemini-cli": {
-      "enabled": false,
       "backend": "gemini-cli",
       "model": "gemini-3.1-pro-preview",
       "role": "lateral",
@@ -130,7 +114,6 @@
       "supports_delegate": false
     },
     "opencode-xai-grok45": {
-      "enabled": false,
       "backend": "opencode",
       "model": "xai/grok-4.5",
       "effort": "high",
@@ -138,14 +121,12 @@
       "label": "OpenCode Grok fallback"
     },
     "cursor": {
-      "enabled": false,
       "backend": "cursor-cli",
       "model": "",
       "role": "analyst",
       "label": "Cursor CLI (account default model)"
     },
     "cursor-grok-4.7": {
-      "enabled": false,
       "backend": "cursor-cli",
       "model": "grok-4.7",
       "role": "analyst",

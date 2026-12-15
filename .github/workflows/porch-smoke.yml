@@ -55,10 +55,10 @@ jobs:
           config_validate
           ids="$(mktemp)"
           trap 'rm -f "$ids"' EXIT
-          config_enabled_agents > "$ids"
+          config_all_agents > "$ids"
           test -s "$ids"
           if grep -q $'\r' "$ids"; then
-            echo 'CR found in config_enabled_agents output'
+            echo 'CR found in config_all_agents output'
             exit 1
           fi
           while IFS= read -r agent; do

@@ -4,7 +4,6 @@
 # Reads config.json (in the skill root) and exposes helper functions.
 #
 # Agent config schema (per agent id):
-#   enabled  : bool   — is agent active for consensus runs
 #   backend  : string — codex-cli | gemini-cli | opencode | claude-code | grok-build | devin-cli | antigravity-cli | cursor-cli
 #   model    : string — model id passed to the backend
 #   role     : string — analyst (default, deep/precise) | lateral (broad/creative)
@@ -12,6 +11,10 @@
 #   label    : string — display name in reports (optional)
 #   effort   : string — reasoning effort (backend-specific)
 #   supports_delegate : bool — optional; false for review-only backends (gemini)
+#
+# There is no on/off flag: every run names its profile with -a. A legacy
+# "enabled" key in a user-local config is ignored, and --list-agents warns
+# about it so it does not read as a switch.
 #
 # Overrides: PORCH_CONFIG env var can point to a custom JSON file.
 
@@ -55,19 +58,7 @@ except Exception as e:
 ' || return 1
 }
 
-# Print IDs of agents where enabled=true, one per line (config order preserved).
-config_enabled_agents() {
-    _cfg_python '
-import json, os
-with open(os.environ["PORCH_CONFIG_PATH"]) as f:
-    cfg = json.load(f)
-for name, agent in cfg.get("agents", {}).items():
-    if agent.get("enabled"):
-        print(name)
-'
-}
-
-# Print IDs of every agent defined in config (enabled or not).
+# Print IDs of every agent defined in config, in config order.
 config_all_agents() {
     _cfg_python '
 import json, os
@@ -101,19 +92,6 @@ else:
 '
 }
 
-# Check whether a specific agent is enabled. Exits 0 if enabled, 1 otherwise.
-config_is_enabled() {
-    local agent_id="$1"
-    AGENT_ID="$agent_id" _cfg_python '
-import json, os, sys
-with open(os.environ["PORCH_CONFIG_PATH"]) as f:
-    cfg = json.load(f)
-agents = cfg.get("agents", {})
-name = os.environ["AGENT_ID"]
-sys.exit(0 if agents.get(name, {}).get("enabled") else 1)
-'
-}
-
 # Resolve a role identifier to the corresponding role prompt variable name in common.sh.
 # Kept for backward compatibility; prefer `get_role_prompt` from common.sh.
 config_role_prompt_var() {
@@ -125,11 +103,11 @@ config_role_prompt_var() {
 }
 
 # Emit XML-escaped agent plan for every configured agent.
-# Fields: id, label, backend, model, role, enabled, backend-available.
+# Fields: id, label, backend, model, role, backend-available.
 # Used by `consensus-query.sh --list-agents`.
 config_xml_plan() {
     _cfg_python '
-import json, os, shutil
+import json, os, shutil, sys
 
 def esc(v):
     return (str(v)
@@ -152,13 +130,20 @@ BACKEND_CMDS = {
 with open(os.environ["PORCH_CONFIG_PATH"]) as f:
     cfg = json.load(f)
 
+legacy = [name for name, agent in cfg.get("agents", {}).items()
+          if isinstance(agent, dict) and "enabled" in agent]
+if legacy:
+    print("warning: the \"enabled\" profile field was removed and is ignored; "
+          "every run names its profile with -a. Remove it from "
+          + os.environ["PORCH_CONFIG_PATH"] + " (" + ", ".join(legacy) + ")",
+          file=sys.stderr)
+
 print("<porch-plan>")
 for name, agent in cfg.get("agents", {}).items():
     backend = agent.get("backend", "")
     model = agent.get("model", "")
     role = agent.get("role", "")
     label = agent.get("label") or name
-    enabled = "true" if agent.get("enabled") else "false"
     cmd = BACKEND_CMDS.get(backend)
     available = "true" if (cmd and shutil.which(cmd)) else "false"
     attrs = (
@@ -167,7 +152,6 @@ for name, agent in cfg.get("agents", {}).items():
         " backend=\"" + esc(backend) + "\""
         " model=\"" + esc(model) + "\""
         " role=\"" + esc(role) + "\""
-        " enabled=\"" + enabled + "\""
         " backend-available=\"" + available + "\""
     )
     print("  <agent " + attrs + "/>")

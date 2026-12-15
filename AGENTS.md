@@ -25,6 +25,17 @@ explicitly requests one.
 - Environment variables: `PORCH_*` for orchestration; `REMOTE_AGENTS_*` for the host skill; `COORDINATOR_MODE_HOME` for the coordinator's state root (default `~/.local/state/coordinator-mode`).
 - Historical name of the orchestration skill and its CLI: `agents-consilium` / `consilium` — do not reintroduce it for them. `architecture-consilium` is a different skill, named by the owner on 2026-11-21; the bare `consilium` stays unused.
 
+## No dead configuration fields
+
+When a change removes the last reader of a config field, flag or output
+attribute, remove the field in the same change: from `config.example.json`, the
+fixtures, `--list-agents` and the docs. Never keep it as "legacy". Agents read
+the config and the listing literally, and `enabled="false"` outlived its reader
+by a month and was taken for an off switch (owner, 2026-12-15). A user-local
+config that still carries a removed key keeps working and draws a warning. The
+offline suite fails when a shipped profile carries a field porch does not read;
+add a new field to that list only together with the code that reads it.
+
 ## Testing
 
 Offline suite with fake backends — no network, no real provider CLIs:

@@ -364,13 +364,12 @@ The calling agent reads `SKILL.md`, selects the appropriate mode, launches the e
 
 ## Configuration
 
-Agent profiles live in `config.json`. A profile chooses the harness, model, reasoning effort, display label, and whether it participates by default.
+Agent profiles live in `config.json`. A profile chooses the harness, model, reasoning effort, and display label. It has no on/off switch: every run names its profile with `-a`.
 
 ```json
 {
   "agents": {
     "grok": {
-      "enabled": true,
       "backend": "grok-build",
       "model": "grok-4.7",
       "effort": "high",
@@ -378,7 +377,6 @@ Agent profiles live in `config.json`. A profile chooses the harness, model, reas
       "label": "Grok 4.7 (native, high)"
     },
     "grok-fast": {
-      "enabled": false,
       "backend": "grok-build",
       "model": "grok-4.7-build-fast",
       "effort": "high",
@@ -391,7 +389,7 @@ Agent profiles live in `config.json`. A profile chooses the harness, model, reas
 
 Edit `config.json` or point `PORCH_CONFIG` to another file. Model and effort can also be overridden for one invocation:
 
-`grok-fast` is opt-in and requires an eligible Grok Build plan; it uses faster
+`grok-fast` requires an eligible Grok Build plan; it uses faster
 infrastructure at higher rates.
 Local configuration files replace the example, so update them explicitly to add
 these profiles.

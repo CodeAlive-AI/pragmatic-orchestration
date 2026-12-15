@@ -35,8 +35,7 @@ profile for one invocation; any other catalog model runs with
 "$PORCH" delegate -a opencode-go-glm-5.3-flash --detach --name implement-task "Implement the task"
 ```
 
-Kimi K3.1 Pro is in the default review pool (it replaced Kimi K3 there in
-5.31.0); the other profiles are disabled in the pool and selected with `-a`.
+Every profile is selected with `-a`; none is switched on or off in the config.
 The generic `opencode` profile runs GLM-5.4.
 
 If you use `config.json` or `PORCH_CONFIG`, copy the desired profile entries

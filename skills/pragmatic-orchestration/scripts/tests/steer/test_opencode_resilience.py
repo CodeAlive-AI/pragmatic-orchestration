@@ -122,6 +122,20 @@ class OpenCodeResilienceTests(unittest.TestCase):
             a._sse_loop()
         self.assertEqual(a._error, "OpenCode 2 event stream failed: refused")
 
+    # R1b: OpenCode's own shell-output folder ----------------------------------
+
+    def test_c_session_may_read_opencode_own_shell_output_folder_only(self):
+        data_home = self.root / "xdg-data"
+        proc, _ = self.delegate(PORCH_FAKE_OC_SCRIPT="plain", XDG_DATA_HOME=str(data_home))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        sent = [json.loads(x)["session_permissions"] for x in self.form_log.read_text().splitlines()
+                if "session_permissions" in x]
+        shell = data_home / "opencode" / "shell"
+        self.assertEqual(sent, [[
+            {"action": "external_directory", "resource": f"{shell}/*", "effect": "allow"},
+            {"action": "external_directory", "resource": f"{shell}/*/*", "effect": "allow"},
+        ]])
+
     # R2: web-search consent ----------------------------------------------------
 
     def config_log(self):

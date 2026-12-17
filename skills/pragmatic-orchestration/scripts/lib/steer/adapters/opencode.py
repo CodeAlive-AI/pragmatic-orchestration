@@ -170,6 +170,21 @@ class OpenCodeAdapter(BackendAdapter):
             return None
         return json.dumps({**document, "websearch": value})
 
+    @staticmethod
+    def _own_shell_output_permissions() -> List[Dict[str, str]]:
+        """Let the session read back the long shell output OpenCode spills to its own data folder.
+
+        OpenCode 2 writes the output of a long command to <data>/opencode/shell/<id>/ and the
+        agent reads it from there. That folder is outside the working root, external-directory
+        consent defaults to ask, and Porch fails every permission request, so one long command
+        ended the run. Only that folder is allowed, and only for this session. `*` covers the
+        rule's matching across slashes; `*/*` covers a matcher that stops at one.
+        """
+        data_home = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
+        shell = os.path.join(data_home, "opencode", "shell")
+        return [{"action": "external_directory", "resource": os.path.join(shell, pattern), "effect": "allow"}
+                for pattern in ("*", os.path.join("*", "*"))]
+
     def _model_ref(self) -> Dict[str, str]:
         provider, sep, model = self.model.partition("/")
         if not sep or not provider or not model or "#" in self.model:
@@ -221,6 +236,7 @@ class OpenCodeAdapter(BackendAdapter):
         self._start_server()
         result = self._http_json("POST", "/api/session", body={
             "location": {"directory": self.cwd}, "agent": "build", "model": self._model_ref(),
+            "permissions": self._own_shell_output_permissions(),
         }, timeout=30)
         session = result.get("data") if isinstance(result, dict) else None
         self.session_id = session.get("id") if isinstance(session, dict) else None

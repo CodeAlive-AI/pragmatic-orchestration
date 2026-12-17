@@ -241,7 +241,10 @@ parseable JSON as success. A held control lock on a dead run does not prevent
 OpenCode permission requests are explicit blockers. This headless adapter cannot
 answer an interactive `permission.asked`; it fails the run with
 `permission_required`, including the request id, permission, paths, and command,
-so `wait-any` returns control to the parent. It does not grant additional access.
+so `wait-any` returns control to the parent. It grants one access of its own: each
+session may read OpenCode's own shell-output folder (`<XDG data home>/opencode/shell/`),
+where OpenCode 2 saves a long command's output for the agent to read back; without it
+one long command ended the run. Nothing else outside the working root is granted.
 Review the partial work and requested action before choosing an authorized
 recovery. A queued `auto` steer cannot resolve a permission request. Do not
 diagnose a hung test from heartbeat-only output: inspect tool events and errors.

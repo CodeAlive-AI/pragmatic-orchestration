@@ -150,6 +150,7 @@ class Handler(BaseHTTPRequestHandler):
         size = int(self.headers.get("Content-Length") or 0)
         body = json.loads(self.rfile.read(size)) if size else {}
         if path == "/api/session":
+            log_line("PORCH_FAKE_OC_FORM_LOG", {"session_permissions": body.get("permissions")})
             return self.reply(200, {"data": {"id": STATE.session_id}})
         if path == f"/api/session/{STATE.session_id}/interrupt":
             with STATE.lock:

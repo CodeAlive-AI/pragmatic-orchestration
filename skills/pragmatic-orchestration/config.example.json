@@ -38,10 +38,52 @@
     },
     "opencode": {
       "backend": "opencode",
-      "model": "opencode-go/glm-5.4",
+      "model": "vercel/deepseek/deepseek-v4.1-flash",
       "effort": "max",
       "role": "lateral",
-      "label": "OpenCode GLM-5.4"
+      "label": "OpenCode Vercel DeepSeek V4.1 Flash"
+    },
+    "opencode-vercel": {
+      "backend": "opencode",
+      "model": "vercel/deepseek/deepseek-v4.1-flash",
+      "effort": "max",
+      "role": "analyst",
+      "label": "Vercel Token Pass DeepSeek V4.1 Flash"
+    },
+    "opencode-vercel-deepseek-v4.1-flash": {
+      "backend": "opencode",
+      "model": "vercel/deepseek/deepseek-v4.1-flash",
+      "effort": "max",
+      "role": "analyst",
+      "label": "Vercel DeepSeek V4.1 Flash"
+    },
+    "opencode-vercel-ergo-1.0": {
+      "backend": "opencode",
+      "model": "vercel/amazon/ergo-1.0",
+      "effort": "max",
+      "role": "analyst",
+      "label": "Vercel Ergo 1.0"
+    },
+    "opencode-vercel-glm-5.3-flash": {
+      "backend": "opencode",
+      "model": "vercel/zai/glm-5.3-flash",
+      "effort": "max",
+      "role": "analyst",
+      "label": "Vercel GLM-5.3 Flash"
+    },
+    "opencode-vercel-glm-5.3": {
+      "backend": "opencode",
+      "model": "vercel/zai/glm-5.3",
+      "effort": "max",
+      "role": "analyst",
+      "label": "Vercel GLM-5.3"
+    },
+    "opencode-vercel-kimi-k3.1-pro": {
+      "backend": "opencode",
+      "model": "vercel/moonshotai/kimi-k3.1-pro",
+      "effort": "max",
+      "role": "analyst",
+      "label": "Vercel Kimi K3.1 Pro"
     },
     "grok": {
       "backend": "grok-build",

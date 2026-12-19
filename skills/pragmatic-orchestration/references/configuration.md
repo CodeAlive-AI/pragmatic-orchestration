@@ -118,10 +118,33 @@ can resolve to different versions depending on provider, CLI version, and
 configuration. Fable 5.2 requires Claude Code 2.1.321 or later. Existing
 user-local configurations are not merged with the example: update their model
 fields and add `claude-haiku` to adopt these profiles.
+
+### Vercel Token Pass
+
+Both `-a opencode` and `-a opencode-vercel` select DeepSeek V4.1 Flash at
+`max` through Vercel AI Gateway. Connect OpenCode in the
+[Vercel Token Pass setup guide](https://vercel.com/docs/ai-gateway/token-pass)
+and start Porch in a shell that exports `AI_GATEWAY_API_KEY`. Keep the key
+out of Porch configuration. Check plan coverage and usage limits in Vercel
+before running a model. Porch selects the route and does not enforce billing limits.
+
+| Porch profile | OpenCode model (all default to `max`) |
+| --- | --- |
+| `opencode-vercel-deepseek-v4.1-flash` | `vercel/deepseek/deepseek-v4.1-flash` |
+| `opencode-vercel-ergo-1.0` | `vercel/amazon/ergo-1.0` |
+| `opencode-vercel-glm-5.3-flash` | `vercel/zai/glm-5.3-flash` |
+| `opencode-vercel-glm-5.3` | `vercel/zai/glm-5.3` |
+| `opencode-vercel-kimi-k3.1-pro` | `vercel/moonshotai/kimi-k3.1-pro` |
+
+Use `OPENCODE_EFFORT` to override the variant. Existing custom Porch configs
+keep their defaults until you copy the desired profiles from `config.example.json`.
+
+### OpenCode Go
+
 The [OpenCode Go profiles](opencode-go.md) cover the current flagship and
 fast model of each lab (DeepSeek, GLM, Kimi, Qwen, MiniMax) plus Muse Spark and
 SubQ Savant, each at its top reasoning variant. Use `-a opencode-go-<model-id>`
-for an exact model. The generic `opencode` profile runs GLM-5.4. Other catalog models run
+for an exact model. Use `-a opencode-go-glm-5.4` for the previous default. Other catalog models run
 with `OPENCODE_MODEL` or a profile in a user-local config.
 
 The `opencode-go-muse-spark-1.3-contributor` and

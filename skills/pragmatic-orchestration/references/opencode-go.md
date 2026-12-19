@@ -36,7 +36,8 @@ profile for one invocation; any other catalog model runs with
 ```
 
 Every profile is selected with `-a`; none is switched on or off in the config.
-The generic `opencode` profile runs GLM-5.4.
+Use `opencode-go-glm-5.4` for the previous OpenCode default. The generic
+`opencode` profile now uses [Vercel Token Pass](configuration.md#vercel-token-pass).
 
 If you use `config.json` or `PORCH_CONFIG`, copy the desired profile entries
 from `config.example.json` into that config. A user-local config takes precedence

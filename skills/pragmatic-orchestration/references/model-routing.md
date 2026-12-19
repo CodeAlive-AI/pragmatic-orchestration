@@ -71,7 +71,7 @@ model's own harness. Pick the profile from `"$PORCH" --list-agents` whose
 | Claude (Fable, Opus, Sonnet, Haiku) | Claude Code (`claude-code`) |
 | Gemini 4 (Neon, Carbon, Hydrogen) | Antigravity (`antigravity-cli`, `agy-*`) |
 | Grok | Grok Build (`grok-build`) |
-| Kimi, GLM, DeepSeek, Qwen, MiniMax, Muse Spark and other open or third-party models | OpenCode (`opencode-go-*`) |
+| Kimi, GLM, DeepSeek, Qwen, MiniMax, Muse Spark and other open or third-party models | OpenCode (`opencode-go-*` or [Vercel Token Pass](configuration.md#vercel-token-pass) via `opencode-vercel-*`) |
 | SWE-2.1, SWE-2 Flash | Devin (`devin-cli`): `devin`, `devin-swe-2-1-ultrafast`, `devin-swe-2-flash-max` |
 
 Devin is the default harness only for the SWE family: SWE-2.1 (free on the

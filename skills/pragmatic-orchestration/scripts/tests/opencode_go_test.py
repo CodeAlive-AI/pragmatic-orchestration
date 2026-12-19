@@ -1,4 +1,4 @@
-"""Offline Go catalog coverage and launch contracts; no provider inference."""
+"""Offline OpenCode catalog coverage and launch contracts; no provider inference."""
 import json
 import os
 from pathlib import Path
@@ -40,6 +40,29 @@ class OpenCodeGoTests(unittest.TestCase):
                                 input="", capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
         return result
+
+    def test_token_pass_profiles_preserve_gateway_ids(self):
+        default = "deepseek/deepseek-v4.1-flash"
+        profiles = {"opencode": default, "opencode-vercel": default}
+        for model in (default, "amazon/ergo-1.0", "zai/glm-5.3-flash", "zai/glm-5.3",
+                      "moonshotai/kimi-k3.1-pro"):
+            profiles["opencode-vercel-" + model.split("/")[1]] = model
+
+        for profile, model in profiles.items():
+            with self.subTest(profile=profile), patch.dict(os.environ, self.env, clear=True):
+                agent, backend, resolved, binary = agent_settings(profile)
+                self.assertEqual(backend, "opencode")
+                adapter = OpenCodeAdapter(binary=binary, model=resolved, effort=agent["effort"],
+                                          cwd=str(self.root), artifacts_dir=str(self.root))
+                self.assertEqual(adapter._model_ref(),
+                                 {"providerID": "vercel", "id": model, "variant": "max"})
+                for mode in ("review", "delegate"):
+                    output = self.root / f"{profile}-{mode}.json"
+                    self.run_command([str(SCRIPTS / "lib/backend_run.sh"), "--mode", mode,
+                                      "--agent-id", profile, "--raw", "CATALOG_CHECK"],
+                                     dict(self.env, PORCH_DUMP_ARGV=str(output)))
+                    argv = json.loads(output.read_text())["argv"]
+                    self.assertEqual(argv[argv.index("-m") + 1], f"vercel/{model}#max")
 
     def test_current_provider_catalog_has_explicit_profiles(self):
         for model in CATALOG["models"]:

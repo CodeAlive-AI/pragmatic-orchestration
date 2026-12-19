@@ -293,6 +293,13 @@
       "role": "analyst",
       "label": "Claude Fable"
     },
+    "claude-fable-xhigh": {
+      "backend": "claude-code",
+      "model": "fable",
+      "effort": "xhigh",
+      "role": "analyst",
+      "label": "Claude Fable XHigh"
+    },
     "claude-sonnet": {
       "backend": "claude-code",
       "model": "sonnet",

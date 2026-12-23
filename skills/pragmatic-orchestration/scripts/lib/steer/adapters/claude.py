@@ -145,7 +145,8 @@ class ClaudeAdapter(BackendAdapter):
         # Always drain stderr so a chatty process cannot block on a full pipe.
         self._stderr_reader = threading.Thread(target=self._read_stderr, daemon=True)
         self._stderr_reader.start()
-        self._write_user(task, client_id="initial")
+        # Claude Code ignores a message uuid the resumed session already holds.
+        self._write_user(task, client_id=str(uuid.uuid4()))
 
     def _write_user(self, text: str, client_id: str) -> None:
         msg = {

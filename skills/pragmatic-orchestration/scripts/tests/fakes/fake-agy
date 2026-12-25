@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fake Antigravity CLI (`agy`) for the offline suite.
 
-Two transports, modeled on verified agy 1.5.4 wire facts:
+Two transports, modeled on verified agy 1.5.4 and 1.6.4 wire facts:
 
 1. Headless stream-json (`agy --input-format stream-json --output-format
    stream-json …`): reads one {"event":"user","message":{"content":…}} line
@@ -18,17 +18,15 @@ Two transports, modeled on verified agy 1.5.4 wire facts:
    in-flight request resolves at turn end in request order. Each prompt is
    echoed as user_message_chunk, which is never answer text.
    Turn duration: PORCH_FAKE_STEER_SLOW seconds (default 0.45).
-   Each model call is followed by usage_update, as agy 1.5.12 does.
+   Each model call is followed by usage_update, as in agy 1.6.4.
    ACP modes: ok | empty | fail | crash | background (the first turn moves its
-   run_command to the background and ends with end_turn; after
-   PORCH_FAKE_AGY_BG_DELAY seconds the agent continues by itself with no new
-   prompt and answers FAKE_AGY_BG_DONE; session/cancel with no turn running
-   fails that tool call instead) | daemon (the tool call carries IsDaemon and
-   never closes) | hang (a background tool call that never closes) | stall
-   (like background, but after the tool call closes the woken model call never
-   answers: no usage_update, no text).
-   session/close stops background work. PORCH_FAKE_AGY_VERSION sets
-   agentInfo.version (default 1.5.12).
+   run_command to the background and, as agy does since 1.5.15, stays open:
+   after PORCH_FAKE_AGY_BG_DELAY seconds the call completes, the agent answers
+   FAKE_AGY_BG_DONE and only then the prompt resolves; session/cancel fails the
+   call and cancels the turn) | daemon (the tool call carries IsDaemon, never
+   closes and does not hold the turn) | early (agy before 1.5.15: end_turn
+   while the background call is still in_progress) | quota (agy's quota notice
+   as message text, then end_turn).
 """
 from __future__ import annotations
 
@@ -46,7 +44,6 @@ LOG = os.environ.get("PORCH_FAKE_ARGV_LOG")
 MODE = os.environ.get("PORCH_FAKE_AGY_MODE", "ok")
 SLOW = float(os.environ.get("PORCH_FAKE_STEER_SLOW", "0.45"))
 BG_DELAY = float(os.environ.get("PORCH_FAKE_AGY_BG_DELAY", "1.5"))
-VERSION = os.environ.get("PORCH_FAKE_AGY_VERSION", "1.5.12")
 MODELS = {"gemini-4-argon", "gemini-4-carbon", "gemini-4-hydrogen", "gemini-3.8-flash"}
 LEVELS = {"low", "medium", "high", "xhigh"}
 
@@ -242,7 +239,6 @@ class Session:
         self.steer_texts: "queue.Queue[str]" = queue.Queue()
         self.model = "gemini-4-argon"
         self.level = "medium"
-        self.background: Dict[str, Any] = {}  # call_id -> threading.Event (stop)
         self.turns = 0
 
     def update(self, update: Dict[str, Any]) -> None:
@@ -251,15 +247,6 @@ class Session:
 
     def usage(self) -> None:
         self.update({"sessionUpdate": "usage_update", "used": 1, "size": 1048576})
-
-    def stop_background(self, status: str) -> None:
-        with self.lock:
-            items = list(self.background.items())
-            self.background.clear()
-        for call_id, stop in items:
-            stop.set()
-            self.update({"sessionUpdate": "tool_call_update", "toolCallId": call_id,
-                         "kind": "execute", "status": status})
 
     def chunk(self, kind: str, text: str) -> None:
         self.update({"sessionUpdate": kind, "content": {"type": "text", "text": text}})
@@ -295,29 +282,6 @@ class Session:
             send({"jsonrpc": "2.0", "id": rid, "result": result})
 
 
-def continue_after_background(sess: Session, call_id: str, stop: threading.Event) -> None:
-    if stop.wait(BG_DELAY):
-        return
-    with sess.lock:
-        if sess.background.pop(call_id, None) is None:
-            return
-    # The backgrounded command finished: agy wakes the agent with no prompt.
-    sess.update({"sessionUpdate": "tool_call_update", "toolCallId": call_id,
-                 "kind": "execute", "status": "completed"})
-    if MODE == "stall":
-        return
-    time.sleep(0.05)
-    sess.usage()
-    write_id = "call_" + uuid.uuid4().hex[:12]
-    sess.update({"sessionUpdate": "tool_call", "toolCallId": write_id, "name": "write_file",
-                 "kind": "edit", "title": "File result.txt", "status": "in_progress"})
-    sess.update({"sessionUpdate": "tool_call_update", "toolCallId": write_id,
-                 "kind": "edit", "status": "completed"})
-    sess.usage()
-    sess.chunk("agent_message_chunk", "FAKE_AGY_BG_DONE")
-    sess.usage()
-
-
 def run_background_turn(sess: Session) -> None:
     call_id = "call_" + uuid.uuid4().hex[:12]
     daemon = MODE == "daemon"
@@ -328,23 +292,26 @@ def run_background_turn(sess: Session) -> None:
     sess.update({"sessionUpdate": "tool_call", "toolCallId": call_id, "name": "run_command",
                  "kind": "execute", "title": "sleep 120", "status": "in_progress",
                  "rawInput": raw, "args": raw})
-    stop = threading.Event()
-    if not daemon:
-        with sess.lock:
-            sess.background[call_id] = stop
     sess.chunk("agent_message_chunk", "Launched sleep 120 in the background.")
     sess.usage()
+    if MODE == "background":
+        cancelled = sess.cancel_flag.wait(BG_DELAY)
+        sess.update({"sessionUpdate": "tool_call_update", "toolCallId": call_id, "kind": "execute",
+                     "status": "failed" if cancelled else "completed"})
+        if cancelled:
+            sess.end_turn("cancelled")
+            return
+        sess.usage()
+        sess.chunk("agent_message_chunk", "\n\nFAKE_AGY_BG_DONE")
+        sess.usage()
     sess.end_turn("end_turn")
-    if MODE in ("background", "stall"):
-        threading.Thread(target=continue_after_background, args=(sess, call_id, stop),
-                         daemon=True).start()
 
 
 def run_turn(sess: Session) -> None:
     if MODE == "crash":
         os._exit(1)
     sess.turns += 1
-    if MODE in ("background", "stall", "daemon", "hang") and sess.turns == 1:
+    if MODE in ("background", "daemon", "early") and sess.turns == 1:
         run_background_turn(sess)
         return
     sess.update({"sessionUpdate": "available_commands_update",
@@ -367,6 +334,11 @@ def run_turn(sess: Session) -> None:
     sess.usage()
     if cancelled:
         sess.end_turn("cancelled")
+        return
+    if MODE == "quota":
+        sess.chunk("agent_message_chunk", "\n⚠ Individual quota reached. Please upgrade your "
+                   "subscription to increase your limits. Resets in 1h52m22s.\n")
+        sess.end_turn("end_turn")
         return
     if MODE == "fail":
         sess.end_turn("refusal")
@@ -406,7 +378,7 @@ def acp(argv: List[str]) -> int:
             send({"jsonrpc": "2.0", "id": mid, "result": {
                 "protocolVersion": 1,
                 "agentCapabilities": {"loadSession": True, "load_session": True},
-                "agentInfo": {"name": "Antigravity ACP Server", "version": VERSION}}})
+                "agentInfo": {"name": "Antigravity ACP Server", "version": "1.6.4"}}})
         elif method == "session/new":
             send({"jsonrpc": "2.0", "id": mid, "result": {
                 "sessionId": sess.session_id,
@@ -442,11 +414,8 @@ def acp(argv: List[str]) -> int:
             log_event({"bin": "agy", "event": "cancel", "turn_active": sess.turn_active.is_set()})
             if sess.turn_active.is_set():
                 sess.cancel_flag.set()
-            else:
-                sess.stop_background("failed")
         elif method == "session/close":
-            log_event({"bin": "agy", "event": "close", "background": len(sess.background)})
-            sess.stop_background("failed")
+            log_event({"bin": "agy", "event": "close"})
             send({"jsonrpc": "2.0", "id": mid, "result": {}})
         elif mid is not None:
             send({"jsonrpc": "2.0", "id": mid,

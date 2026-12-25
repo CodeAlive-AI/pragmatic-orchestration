@@ -1942,8 +1942,6 @@ def _agy_bg_env(tmp: Path, name: str, mode: str, **extra: str):
     env = env_base(reg_root, art)
     env["PORCH_FAKE_AGY_MODE"] = mode
     env["PORCH_FAKE_ARGV_LOG"] = str(tmp / f"argv-{name}.jsonl")
-    env["PORCH_ACP_BACKGROUND_SETTLE_S"] = "0.5"
-    env["PORCH_ACP_BACKGROUND_IDLE_S"] = "60"
     env.update(extra)
     return env, cwd, tmp / f"argv-{name}.jsonl"
 
@@ -1963,7 +1961,7 @@ def _fake_log(path: Path) -> list:
 
 
 def test_agy_background_continuation(tmp: Path) -> None:
-    """end_turn with a backgrounded tool call must wait for agy's own continuation."""
+    """The prompt stays open over background work; its response ends the run at once."""
     print("=== e2e: agy background continuation ===")
     env, cwd, _ = _agy_bg_env(tmp, "agy-bg", "background", PORCH_FAKE_AGY_BG_DELAY="2.0")
     t0 = time.time()
@@ -1971,16 +1969,13 @@ def test_agy_background_continuation(tmp: Path) -> None:
     code, out, err = wait_proc(proc, timeout=60)
     elapsed = time.time() - t0
     assert_true("agy bg exit 0", code == 0, f"code={code} err={(err or '')[-400:]}")
-    assert_true("agy bg run outlived the first end_turn", elapsed >= 2.0, f"{elapsed:.1f}s")
+    assert_true("agy bg run outlived the background command", elapsed >= 2.0, f"{elapsed:.1f}s")
     assert_true("agy bg final keeps first-turn text", "Launched sleep 120" in (out or ""), (out or "")[:300])
     assert_true("agy bg final has continuation", "FAKE_AGY_BG_DONE" in (out or ""), (out or "")[:300])
     assert_true("agy bg continuation separated",
                 "background.\n\nFAKE_AGY_BG_DONE" in (out or ""), repr((out or "")[:300]))
-    data = [str(e.get("data") or "") for e in _agy_events(run_id, env)]
-    assert_true("agy bg awaiting progress visible",
-                any(d.startswith("awaiting_background_tools: sleep 120") for d in data), str(data[-12:]))
-    assert_true("agy bg settled by usage marker",
-                any("usage_settled" in d for d in data), str(data[-6:]))
+    # No quiet window after the answer: that used to add 30 s to every such run.
+    assert_true("agy bg finishes with the prompt response", elapsed < 20, f"{elapsed:.1f}s")
 
 
 def test_agy_background_interrupt(tmp: Path) -> None:
@@ -1990,8 +1985,7 @@ def test_agy_background_interrupt(tmp: Path) -> None:
     proc, run_id, _ = start_steerable("agy", "TASK WITH LONG COMMAND", env, cwd)
     deadline = time.time() + 15
     while time.time() < deadline:
-        if any(str(e.get("data") or "").startswith("awaiting_background")
-               for e in _agy_events(run_id, env)):
+        if any("Launched sleep 120" in str(e.get("data") or "") for e in _agy_events(run_id, env)):
             break
         time.sleep(0.2)
     r = run_cmd([str(PORCH), "delegate", "steer", run_id, "--mode", "interrupt", "STEER stop now"],
@@ -2002,25 +1996,34 @@ def test_agy_background_interrupt(tmp: Path) -> None:
     assert_true("agy bg interrupt ran successor", "FAKE_AGY_OK" in (out or ""), (out or "")[:300])
     assert_true("agy bg interrupt dropped continuation", "FAKE_AGY_BG_DONE" not in (out or ""))
     cancels = [e for e in _fake_log(log) if e.get("event") == "cancel"]
-    assert_true("agy bg interrupt cancelled with no turn running",
-                any(e.get("turn_active") is False for e in cancels), str(cancels))
+    assert_true("agy bg interrupt cancelled the open turn",
+                any(e.get("turn_active") is True for e in cancels), str(cancels))
 
 
-def test_agy_stalled_continuation_fails(tmp: Path) -> None:
-    """No model output after the background tool closed fails the run, never success."""
-    print("=== e2e: agy stalled continuation fails explicitly ===")
-    env, cwd, _ = _agy_bg_env(tmp, "agy-stall", "stall", PORCH_FAKE_AGY_BG_DELAY="1.0",
-                              PORCH_ACP_BACKGROUND_IDLE_S="2.0")
+def _agy_failed_run(tmp: Path, name: str, mode: str):
+    env, cwd, _ = _agy_bg_env(tmp, name, mode)
     proc, run_id, _ = start_steerable("agy", "TASK WITH LONG COMMAND", env, cwd)
-    code, out, err = wait_proc(proc, timeout=40)
-    assert_true("agy stall exit non-zero", code not in (0, None), f"code={code}")
-    assert_true("agy stall keeps partial text", "Launched sleep 120" in (out or ""), (out or "")[:300])
+    code, out, _ = wait_proc(proc, timeout=40)
     st = json.loads(run_cmd([str(PORCH), "delegate", "status", run_id, "--json"], env).stdout,
                     strict=False)
-    assert_true("agy stall status failed", st.get("status") == "failed", str(st.get("status")))
-    data = [str(e.get("data") or "") for e in _agy_events(run_id, env)]
-    assert_true("agy stall evidence visible",
-                any("continuation_stalled" in d for d in data), str(data[-6:]))
+    assert_true(f"{name} exit non-zero", code not in (0, None), f"code={code}")
+    assert_true(f"{name} status failed", st.get("status") == "failed", str(st.get("status")))
+    return out or "", json.dumps(st)
+
+
+def test_agy_end_turn_with_open_tool_fails(tmp: Path) -> None:
+    """agy before 1.5.15 ends the turn over running work: never a success."""
+    print("=== e2e: agy end_turn with an open tool call fails ===")
+    out, st = _agy_failed_run(tmp, "agy-early", "early")
+    assert_true("agy early keeps partial text", "Launched sleep 120" in out, out[:300])
+    assert_true("agy early names the cause", "end_turn_with_open_tools" in st, st[:600])
+
+
+def test_agy_quota_notice_fails(tmp: Path) -> None:
+    """agy sends an exhausted quota as answer text plus end_turn: never a success."""
+    print("=== e2e: agy quota notice fails ===")
+    _, st = _agy_failed_run(tmp, "agy-quota", "quota")
+    assert_true("agy quota classified", "quota_exhausted" in st, st[:600])
 
 
 def test_agy_daemon_tool_not_awaited(tmp: Path) -> None:
@@ -2034,28 +2037,15 @@ def test_agy_daemon_tool_not_awaited(tmp: Path) -> None:
     assert_true("agy daemon finishes promptly", time.time() - t0 < 20, f"{time.time() - t0:.1f}s")
 
 
-def test_agy_old_version_keeps_turn_completion(tmp: Path) -> None:
-    """Before 1.5.10 agy held continuations until the next prompt: no waiting."""
-    print("=== e2e: agy < 1.5.10 completes on end_turn ===")
-    env, cwd, _ = _agy_bg_env(tmp, "agy-old", "background", PORCH_FAKE_AGY_VERSION="1.5.9",
-                              PORCH_FAKE_AGY_BG_DELAY="20")
-    t0 = time.time()
-    proc, run_id, _ = start_steerable("agy", "TASK WITH LONG COMMAND", env, cwd)
-    code, out, err = wait_proc(proc, timeout=30)
-    assert_true("agy old exit 0", code == 0, f"code={code} err={(err or '')[-400:]}")
-    assert_true("agy old no continuation", "FAKE_AGY_BG_DONE" not in (out or ""))
-    assert_true("agy old finishes on end_turn", time.time() - t0 < 15, f"{time.time() - t0:.1f}s")
-
-
 def test_agy_open_background_waits_then_cancel_closes(tmp: Path) -> None:
     """An open background tool is waited for without a cap; cancel sends session/close."""
     print("=== e2e: agy open background tool + cancel ===")
-    env, cwd, log = _agy_bg_env(tmp, "agy-hang", "hang", PORCH_ACP_BACKGROUND_IDLE_S="0.5")
+    env, cwd, log = _agy_bg_env(tmp, "agy-hang", "background", PORCH_FAKE_AGY_BG_DELAY="60")
     proc, run_id, _ = start_steerable("agy", "TASK WITH LONG COMMAND", env, cwd)
     time.sleep(4.0)
     st = json.loads(run_cmd([str(PORCH), "delegate", "status", run_id, "--json"], env).stdout,
                     strict=False)
-    assert_true("agy hang still running past idle", st.get("status") == "running", str(st.get("status")))
+    assert_true("agy hang still running while the command runs", st.get("status") == "running", str(st.get("status")))
     run_cmd([str(PORCH), "delegate", "cancel", run_id], env, timeout=10)
     code, out, err = wait_proc(proc, timeout=30)
     assert_true("agy hang cancel exit 130", code == 130, f"code={code}")
@@ -3249,9 +3239,9 @@ def main() -> int:
         test_agy_unknown_model_fails_launch(tmp)
         test_agy_background_continuation(tmp)
         test_agy_background_interrupt(tmp)
-        test_agy_stalled_continuation_fails(tmp)
+        test_agy_end_turn_with_open_tool_fails(tmp)
+        test_agy_quota_notice_fails(tmp)
         test_agy_daemon_tool_not_awaited(tmp)
-        test_agy_old_version_keeps_turn_completion(tmp)
         test_agy_open_background_waits_then_cancel_closes(tmp)
         test_opencode_auth_e2e_password_not_in_artifacts(tmp)
         test_registry_loss_does_not_lose_final(tmp)

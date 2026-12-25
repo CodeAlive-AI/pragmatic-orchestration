@@ -336,35 +336,23 @@ Verified against agy 1.5.4 over real `agy acp` runs, and again on 1.5.12
   thinking level are set per session; ACP sessions start on the account's
   default model, so Porch re-applies them on every launch.
 
-Background commands (agy 1.5.12, live, 2026-11-20). A `run_command` that
-outlasts its `WaitMsBeforeAsync` (at most 10 s) goes to the background and agy
-ends the turn with `end_turn` while that tool call is still `in_progress`.
-From 1.5.10 agy continues by itself once the command ends: unsolicited
-updates bring the tool result, new tool calls and more answer text, with no
-new prompt and no end marker. Porch therefore keeps such a run open:
+Background work (agy 1.6.4, live, 2026-12-25). A `run_command` that outlasts
+its `WaitMsBeforeAsync` goes to the background, and subagents run there. Since
+1.5.15 agy keeps the prompt open until that work and its own follow-up are
+done, so the run ends with the prompt response:
 
-- The run shows the progress event `awaiting_background_tools: <title> (<id>)`
-  and stays `running` while any non-daemon tool call is open. There is no cap;
-  a forgotten or hung background command keeps the run alive until
-  `delegate cancel`. Tool calls marked `IsDaemon` (dev servers, watchers,
-  standing timers) are not waited for.
-- When nothing is open, it finishes once the newest update is a
-  `usage_update` (the end of a model call) and 30 s pass quietly; the done
-  event reads `end_turn:usage_settled`. The continuation's answer text is
-  appended to the final answer after a blank line.
-- If the background tool closed but the woken model never answers (no
-  `usage_update` for 300 s), its call failed or stalled: the run ends `failed`
-  with exit 1 and the done event `continuation_stalled`, keeping the text so
-  far. ACP carries no error for such a continuation, so check the agy session
-  before retrying.
-- `auto`/`queue` during the wait start a new turn; the background command
-  keeps running and agy continues afterwards. `interrupt` during the wait
-  stops the background command (its tool call ends `failed`) before the steer
-  prompt runs.
-- `delegate cancel` and run shutdown send `session/close` before the process
-  is killed, which stops agy's background tasks and subagents.
-- agy older than 1.5.10 held continuations until the next prompt, so for it a
-  run still ends at `end_turn`.
+- The run stays `running` for as long as the work takes. There is no cap; a
+  hung background command keeps the run alive until `delegate cancel`. Tool
+  calls marked `IsDaemon` (dev servers, watchers) do not hold the turn.
+- An `end_turn` while a non-daemon tool call is still open fails the run
+  (`end_turn_with_open_tools`, exit 1, the text so far is kept). agy older than
+  1.5.15 does this for every background command: run `agy update`.
+- agy reports an exhausted quota as answer text and a normal `end_turn`. Porch
+  fails such a run with `quota_exceeded` instead of returning the notice as the
+  answer.
+- `interrupt` cancels the turn and its background work before the steer prompt
+  runs. `delegate cancel` and run shutdown send `session/close` before the
+  process is killed, which stops agy's background tasks and subagents.
 - One-shot (`--one-shot`, headless stream-json) needs none of this: headless
   agy itself waits for background tasks before its single `result`.
 

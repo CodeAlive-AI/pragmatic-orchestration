@@ -43,6 +43,14 @@ def main() -> int:
         idx = sys.argv.index("--resume")
         if idx + 1 < len(sys.argv):
             session_id = sys.argv[idx + 1]
+    # Message uuids already stored in the resumed session. The real CLI treats a
+    # repeated uuid as processed: it replays the message and never starts a turn.
+    history = os.environ.get("PORCH_FAKE_CLAUDE_HISTORY")
+    seen = set()
+    if history and "--resume" in sys.argv and os.path.exists(history):
+        with open(history, encoding="utf-8") as f:
+            seen = set(f.read().splitlines())
+    initial_uuid = None
     users = []
     interrupted = False
 
@@ -80,7 +88,17 @@ def main() -> int:
                     interrupted = True
                     users = []
                     deadline = time.time() + 5.0
+                elif obj.get("type") == "user" and obj.get("uuid") in seen:
+                    for reply in (
+                        {**obj, "isReplay": True},
+                        {"type": "command_lifecycle", "command_uuid": obj["uuid"], "state": "completed"},
+                        {"type": "system", "subtype": "session_state_changed", "state": "idle"},
+                    ):
+                        print(json.dumps(reply), flush=True)
                 elif obj.get("type") == "user":
+                    if history:
+                        with open(history, "a", encoding="utf-8") as f:
+                            f.write(f"{obj.get('uuid') or ''}\n")
                     print(json.dumps({"type": "system", "subtype": "init", "session_id": session_id}), flush=True)
                     # Replay user message
                     print(json.dumps(obj), flush=True)
@@ -88,7 +106,9 @@ def main() -> int:
                     if os.environ.get("PORCH_FAKE_CLAUDE_TOOLS") and len(users) == 1:
                         emit_tool_traffic()
                     uuid = obj.get("uuid") or ""
-                    if uuid and uuid != "initial":
+                    if initial_uuid is None:
+                        initial_uuid = uuid
+                    elif uuid:
                         print(
                             json.dumps(
                                 {
@@ -136,7 +156,7 @@ def main() -> int:
         )
         return 1
     result = "FAKE_CLAUDE_STEER_OK"
-    if any((u.get("uuid") or "") != "initial" for u in users):
+    if any((u.get("uuid") or "") != initial_uuid for u in users):
         result += "_STEERED"
     if interrupted:
         result += "_INTERRUPTED"

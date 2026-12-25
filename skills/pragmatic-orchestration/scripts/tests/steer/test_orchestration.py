@@ -1392,6 +1392,28 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(launches[1][launches[1].index("--model") + 1], "claude-fable")
         self.assertEqual(launches[1][launches[1].index("--effort") + 1], "xhigh")
 
+    def test_claude_continuations_start_a_turn_in_the_resumed_session(self):
+        # Claude Code never starts a turn for a message uuid the session already
+        # holds, so a reused uuid left the continuation running forever.
+        history = self.root / "claude-history.txt"
+        env = dict(self.env, PORCH_FAKE_CLAUDE_HISTORY=str(history))
+        first = self.cli("-a", "claude-code", "FIRST", env=env)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        rid = extract_run_id(first.stderr)
+        for task in ("SECOND", "THIRD"):
+            launched = self.cli("-a", "claude-code", "--continue-run", rid, "--detach", task, env=env)
+            self.assertEqual(launched.returncode, 0, launched.stderr)
+            rid = launched.stdout.strip()
+            waited = self.cli("wait", rid, "--timeout", "10")
+            if waited.returncode == 124:
+                self.cli("cancel", rid)
+            self.settle(rid)
+            self.assertEqual(waited.returncode, 0, waited.stderr)
+            self.assertEqual(waited.stdout.strip(), "FAKE_CLAUDE_STEER_OK")
+        uuids = history.read_text().splitlines()
+        self.assertEqual(len(uuids), 3)
+        self.assertEqual(len(set(uuids)), 3)
+
     def test_classify_failure_signals_and_false_positive_guards(self):
         from steer.classify import (
             INPUT_REQUIRED,

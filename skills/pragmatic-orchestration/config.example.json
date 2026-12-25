@@ -265,13 +265,6 @@
       "role": "analyst",
       "label": "OC-Go Qwen3.8 Flash"
     },
-    "opencode-go-subq-savant-1.4-free": {
-      "backend": "opencode",
-      "model": "opencode-go/subq-savant-1.4-free",
-      "role": "analyst",
-      "effort": "max",
-      "label": "OC-Go SubQ Savant 1.4 Free"
-    },
     "claude-code": {
       "backend": "claude-code",
       "model": "opus",

@@ -97,15 +97,6 @@
         "high",
         "xhigh"
       ]
-    },
-    {
-      "id": "subq-savant-1.4-free",
-      "name": "SubQ Savant 1.4 Free",
-      "variants": [
-        "low",
-        "high",
-        "max"
-      ]
     }
   ]
 }

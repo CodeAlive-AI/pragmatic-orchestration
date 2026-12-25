@@ -1,8 +1,7 @@
 # OpenCode Go profiles
 
 Porch ships profiles for the current flagship and fast model of each lab in
-the [Go catalog](https://opencode.ai/inference/go/v1/models), plus Muse Spark and
-SubQ Savant; the list and the variants were checked against the live catalog on
+the [Go catalog](https://opencode.ai/inference/go/v1/models), plus Muse Spark; the list and the variants were checked against the live catalog on
 2026-12-07. Older and second-tier models were removed in 5.31.0. Catalog entries
 and variants change; verify the selected model in OpenCode 2 before use. The
 [Go documentation](https://opencode.ai/v2/docs/console/go/) describes
@@ -26,7 +25,6 @@ profile for one invocation; any other catalog model runs with
 | Muse Spark 1.3 Contributor | `muse-spark-1.3-contributor` | `xhigh` |
 | Qwen4 Max | `qwen4-max` | `xhigh` |
 | Qwen3.8 Flash | `qwen3.8-flash` | `xhigh` |
-| SubQ Savant 1.4 Free | `subq-savant-1.4-free` | `max` |
 
 ## Usage
 

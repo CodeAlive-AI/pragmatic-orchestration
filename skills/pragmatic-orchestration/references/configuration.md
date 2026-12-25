@@ -142,8 +142,7 @@ keep their defaults until you copy the desired profiles from `config.example.jso
 ### OpenCode Go
 
 The [OpenCode Go profiles](opencode-go.md) cover the current flagship and
-fast model of each lab (DeepSeek, GLM, Kimi, Qwen, MiniMax) plus Muse Spark and
-SubQ Savant, each at its top reasoning variant. Use `-a opencode-go-<model-id>`
+fast model of each lab (DeepSeek, GLM, Kimi, Qwen, MiniMax) plus Muse Spark, each at its top reasoning variant. Use `-a opencode-go-<model-id>`
 for an exact model. Use `-a opencode-go-glm-5.4` for the previous default. Other catalog models run
 with `OPENCODE_MODEL` or a profile in a user-local config.
 

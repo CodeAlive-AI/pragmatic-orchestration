@@ -179,17 +179,17 @@ bypass`. The helper strips inherited `ACP_BACKEND` from the child environment.
 The `agy-*` profiles run Google's Antigravity CLI. Antigravity keeps model and
 thinking level separate: one-shot runs pass `--model FAMILY --effort LEVEL`, and
 steerable runs set the `model` and `thought_level` session options over ACP.
-`agy models` lists the suffixed ids (for example `gemini-4-hydrogen-high`), and
+`agy models` lists the suffixed ids (for example `gemini-helium-high`), and
 a suffixed id also works as `model` with an empty `effort`. An unknown model or
 thinking level fails the launch instead of falling back to the account default.
 agy 1.5.25 no longer offers Gemini 4 Argon or Gemini 3.8 Flash ("not recognized
 as a known model"), so their profiles were removed.
 
-The `agy-gemini-4-hydrogen*` profiles select Gemini 4 Hydrogen, one
-profile per thinking level: `agy-gemini-4-hydrogen` (`high`),
-`agy-gemini-4-hydrogen-xhigh`, `-medium` and `-low`. `agy models` lists
-`gemini-4-hydrogen-low|medium|high|xhigh` (verified on agy 1.5.10); `--effort`
-accepts `low|medium|high|xhigh|max`, so `xhigh` is Hydrogen's top level.
+The `agy-gemini-helium*` profiles select Gemini Helium, which Google released on
+2026-12-18 as the successor of Hydrogen, one profile per thinking level:
+`agy-gemini-helium` (`high`), `agy-gemini-helium-xhigh`, `-medium` and `-low`.
+The model id has no "4"; agy 1.6.4 accepted all four levels on 2026-12-25. The
+Hydrogen profiles were removed with it.
 
 The `agy-gemini-4-neon*` profiles select Gemini 4 Neon the same way:
 `agy-gemini-4-neon` (`high`), `agy-gemini-4-neon-xhigh`, `-medium` and `-low`.

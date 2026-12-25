@@ -69,7 +69,7 @@ model's own harness. Pick the profile from `"$PORCH" --list-agents` whose
 | --- | --- |
 | GPT (Sol, Terra, Luna, Astra) | Codex (`codex-cli`) |
 | Claude (Fable, Opus, Sonnet, Haiku) | Claude Code (`claude-code`) |
-| Gemini 4 (Neon, Carbon, Hydrogen) | Antigravity (`antigravity-cli`, `agy-*`) |
+| Gemini (Neon, Carbon, Helium) | Antigravity (`antigravity-cli`, `agy-*`) |
 | Grok | Grok Build (`grok-build`) |
 | Kimi, GLM, DeepSeek, Qwen, MiniMax, Muse Spark and other open or third-party models | OpenCode (`opencode-go-*` or [Vercel Token Pass](configuration.md#vercel-token-pass) via `opencode-vercel-*`) |
 | SWE-2.1, SWE-2 Flash | Devin (`devin-cli`): `devin`, `devin-swe-2-1-ultrafast`, `devin-swe-2-flash-max` |
@@ -78,8 +78,8 @@ Devin is the default harness only for the SWE family: SWE-2.1 (free on the
 owner's paid plan through 2026-12-08, then discounted) and SWE-2 Flash (free on
 the owner's plan). Its other models (any model chosen with `DEVIN_MODEL`, Gemini 4
 included) are billed or limited and run only when the user names Devin for them,
-for example "run Neon through Devin". "Run Hydrogen" means
-`agy-gemini-4-hydrogen`, not Devin. If the native harness has no profile for the
+for example "run Neon through Devin". "Run Helium" means
+`agy-gemini-helium`, not Devin. If the native harness has no profile for the
 model, say so and ask rather than switching harness silently.
 
 ## Effort and limits

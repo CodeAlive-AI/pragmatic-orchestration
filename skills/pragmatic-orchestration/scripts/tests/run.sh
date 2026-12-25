@@ -153,8 +153,8 @@ for level in "" -xhigh -medium -low; do
     -medium) label_level=Medium ;;
     -low) label_level=Low ;;
   esac
-  assert_contains "Antigravity Gemini 4 Hydrogen$level is shipped" "$out" \
-    "id=\"agy-gemini-4-hydrogen$level\" label=\"Antigravity Gemini 4 Hydrogen $label_level\" backend=\"antigravity-cli\" model=\"gemini-4-hydrogen\" role=\"lateral\""
+  assert_contains "Antigravity Gemini Helium$level is shipped" "$out" \
+    "id=\"agy-gemini-helium$level\" label=\"Antigravity Gemini Helium $label_level\" backend=\"antigravity-cli\" model=\"gemini-helium\" role=\"lateral\""
   assert_contains "Antigravity Gemini 4 Neon$level is shipped" "$out" \
     "id=\"agy-gemini-4-neon$level\" label=\"Antigravity Gemini 4 Neon $label_level\" backend=\"antigravity-cli\" model=\"gemini-4-neon\" role=\"lateral\""
 done
@@ -177,7 +177,7 @@ assert_contains "GPT-6.1 Terra is shipped for hard implementation" "$out" \
 assert_contains "Kimi K3.1 Pro is shipped" "$out" \
   'id="opencode-go-kimi-k3.1-pro" label="OC-Go Kimi K3.1 Pro" backend="opencode" model="opencode-go/kimi-k3.1-pro" role="analyst"'
 # The shipped catalog keeps only the current model of each line.
-for stale in codex-gpt-6-astra codex-gpt-6.1-sol codex-gpt-6-luna codex-gpt-6.2-astra grok-4.5 devin-swe-2 agy-gemini-4-argon agy-gemini-3.8-flash \
+for stale in codex-gpt-6-astra codex-gpt-6.1-sol codex-gpt-6-luna codex-gpt-6.2-astra grok-4.5 devin-swe-2 agy-gemini-4-argon agy-gemini-3.8-flash agy-gemini-4-hydrogen \
   devin-gemini-4-argon opencode-go-kimi-k3 opencode-go-gpt-6-luna gemini-cli cursor; do
   assert_not_contains "shipped catalog drops $stale" "$out" "id=\"$stale\""
 done
@@ -673,8 +673,8 @@ assert_eq "devin delegate uses bypass mode" "$devin_del_check" "ok"
 # Review adds session-only deny rules that agy enforces over user allow rules.
 for spec in 'agy-gemini-4-carbon gemini-4-carbon high' 'agy-gemini-4-carbon-medium gemini-4-carbon medium' \
   'agy-gemini-4-carbon-low gemini-4-carbon low' \
-  'agy-gemini-4-hydrogen gemini-4-hydrogen high' 'agy-gemini-4-hydrogen-xhigh gemini-4-hydrogen xhigh' \
-  'agy-gemini-4-hydrogen-medium gemini-4-hydrogen medium' 'agy-gemini-4-hydrogen-low gemini-4-hydrogen low' \
+  'agy-gemini-helium gemini-helium high' 'agy-gemini-helium-xhigh gemini-helium xhigh' \
+  'agy-gemini-helium-medium gemini-helium medium' 'agy-gemini-helium-low gemini-helium low' \
   'agy-gemini-4-neon gemini-4-neon high' 'agy-gemini-4-neon-xhigh gemini-4-neon xhigh' \
   'agy-gemini-4-neon-medium gemini-4-neon medium' 'agy-gemini-4-neon-low gemini-4-neon low'; do
   read -r profile model effort <<< "$spec"

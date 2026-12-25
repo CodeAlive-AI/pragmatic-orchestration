@@ -138,33 +138,33 @@
       "role": "lateral",
       "label": "Antigravity Gemini 4 Carbon Low (limited access)"
     },
-    "agy-gemini-4-hydrogen": {
+    "agy-gemini-helium": {
       "backend": "antigravity-cli",
-      "model": "gemini-4-hydrogen",
+      "model": "gemini-helium",
       "effort": "high",
       "role": "lateral",
-      "label": "Antigravity Gemini 4 Hydrogen High"
+      "label": "Antigravity Gemini Helium High"
     },
-    "agy-gemini-4-hydrogen-xhigh": {
+    "agy-gemini-helium-xhigh": {
       "backend": "antigravity-cli",
-      "model": "gemini-4-hydrogen",
+      "model": "gemini-helium",
       "effort": "xhigh",
       "role": "lateral",
-      "label": "Antigravity Gemini 4 Hydrogen XHigh"
+      "label": "Antigravity Gemini Helium XHigh"
     },
-    "agy-gemini-4-hydrogen-medium": {
+    "agy-gemini-helium-medium": {
       "backend": "antigravity-cli",
-      "model": "gemini-4-hydrogen",
+      "model": "gemini-helium",
       "effort": "medium",
       "role": "lateral",
-      "label": "Antigravity Gemini 4 Hydrogen Medium"
+      "label": "Antigravity Gemini Helium Medium"
     },
-    "agy-gemini-4-hydrogen-low": {
+    "agy-gemini-helium-low": {
       "backend": "antigravity-cli",
-      "model": "gemini-4-hydrogen",
+      "model": "gemini-helium",
       "effort": "low",
       "role": "lateral",
-      "label": "Antigravity Gemini 4 Hydrogen Low"
+      "label": "Antigravity Gemini Helium Low"
     },
     "agy-gemini-4-neon": {
       "backend": "antigravity-cli",

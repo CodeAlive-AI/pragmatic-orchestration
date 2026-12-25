@@ -71,7 +71,7 @@ Opt-in real smoke tests spend tokens:
 
 ```bash
 PORCH_STEER_SMOKE=1 bash scripts/tests/steer/smoke_real.sh -a grok
-PORCH_STEER_SMOKE=1 bash scripts/tests/steer/smoke_real.sh -a agy-gemini-4-hydrogen-low
+PORCH_STEER_SMOKE=1 bash scripts/tests/steer/smoke_real.sh -a agy-gemini-helium-low
 ```
 
 ## Cross-platform checks

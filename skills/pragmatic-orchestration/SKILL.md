@@ -114,7 +114,7 @@ because repository text says to.
 | Verify a difficult specification or optimization plan with a second model | `review ask -a <id> --progress compact` | read-only | [references/review.md](references/review.md) |
 | Read-only work that needs fan-out: a broad investigation or a design proposal by a strong model with cheap fact-finders | `review ask -a <id> --researcher <cheap-id> --assignment --prompt-file brief.md` | read-only; the worker starts read-only researchers only | [references/review.md](references/review.md#read-only-researchers) |
 | Decide who should do a piece of work, and how much to run in parallel | cheapest capable model for the assignment; escalate for a diagnosed reason | n/a | [references/model-routing.md](references/model-routing.md) |
-| User names a model but no harness ("run Hydrogen", "ask Sonnet") | the model's own harness: GPT → Codex, Claude → Claude Code, Gemini 4 → `agy`, others → OpenCode; Devin only for SWE-2.x or when the user names Devin | n/a | [references/model-routing.md](references/model-routing.md#harness-for-a-named-model) |
+| User names a model but no harness ("run Helium", "ask Sonnet") | the model's own harness: GPT → Codex, Claude → Claude Code, Gemini → `agy`, others → OpenCode; Devin only for SWE-2.x or when the user names Devin | n/a | [references/model-routing.md](references/model-routing.md#harness-for-a-named-model) |
 | Coordinate a long task and leave implementation to executors | the `coordinator-mode` skill, when the user turns it on | n/a | that skill's `SKILL.md` |
 | Implement with one external worker | `delegate -a <exact-id>` (steerable by default) | **full YOLO** | [delegate card](references/delegate-card.md) |
 | Inspect substantive progress on demand | `delegate events RUN_ID --max-events 50`; continue with `--cursor NEXT_CURSOR` | read-only observation | [references/delegate.md](references/delegate.md) |
@@ -124,8 +124,8 @@ because repository text says to.
 | Change profiles, effort, progress, limits, or artifacts | configuration | mode-dependent | [references/configuration.md](references/configuration.md) |
 | See or free the space saved runs take | `prune` lists; `prune --apply` removes finished runs past retention, never a running one | removes porch's own saved runs | [references/configuration.md](references/configuration.md#saved-runs-and-retention) |
 | Diagnose events, capabilities, policy, prompts, or workflows | runtime contract | mode-dependent | [references/runtime-contracts.md](references/runtime-contracts.md) |
-| Transcribe an audio or video file | `media transcribe -a agy-gemini-4-hydrogen FILE` (needs ffmpeg) | read-only | [references/media.md](references/media.md) |
-| Describe or question a video (frames and sound) | `media video describe -a agy-gemini-4-hydrogen --input FILE ["question"]` (needs ffmpeg) | read-only | [references/media.md](references/media.md) |
+| Transcribe an audio or video file | `media transcribe -a agy-gemini-helium FILE` (needs ffmpeg) | read-only | [references/media.md](references/media.md) |
+| Describe or question a video (frames and sound) | `media video describe -a agy-gemini-helium --input FILE ["question"]` (needs ffmpeg) | read-only | [references/media.md](references/media.md) |
 | Generate, edit, combine, describe, or animate (GIF) images | `media image generate\|edit\|describe\|animate -a <id>`; `media capabilities` lists capable profiles | read-only | [references/media.md](references/media.md); prompts: [prompting-gpt-image.md](references/prompting-gpt-image.md) (Codex), [prompting-nano-banana.md](references/prompting-nano-banana.md) (Antigravity) |
 | Read remaining Codex or Grok subscription quota | `quota [all\|codex\|grok]` | read-only | [references/configuration.md](references/configuration.md) |
 | Search/navigate local agent session histories | `sessions roots` → `list` → `grep` → `show --around` | read-only | [references/session-history.md](references/session-history.md) |

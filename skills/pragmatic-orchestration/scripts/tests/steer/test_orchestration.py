@@ -24,7 +24,7 @@ from steer.registry import Registry, RegistryError
 from steer.launcher import launcher_metadata
 from steer.session import SessionLease
 from steer.supervisor import Supervisor
-from steer.util import atomic_write_json, atomic_write_text
+from steer.util import atomic_write_json, atomic_write_text, lock_exclusive, open_lock_fd
 from steer.waiter import wait_for_any, wait_for_terminal
 
 
@@ -1158,6 +1158,28 @@ class OrchestrationTests(unittest.TestCase):
             lease.close()
         with self.assertRaisesRegex(RegistryError, "not the latest"):
             SessionLease(self.reg, current, source).acquire()
+
+    def test_continuation_waits_for_the_source_to_close_its_backend(self):
+        # `wait` returns at the terminal status, seconds before the lock is free.
+        source = self.start_durable()
+        old = self.reg.load_meta(source)
+        current = self.reg.create_run(agent_id=old["agent_id"], backend=old["backend"], model=old["model"],
+                                      cwd=old["cwd"], artifacts_dir="",
+                                      extra={"effort": old["effort"], "backend_binary": old["backend_binary"]})
+        holder = open_lock_fd(self.reg.run_path(source) / "control" / "session.lock")
+        lock_exclusive(holder, blocking=False)
+        self.reg.update_meta(source, cleanup_status="pending")
+        with patch("steer.session.CLEANUP_WAIT_S", 0.3):
+            with self.assertRaisesRegex(RegistryError, "already in use"):
+                SessionLease(self.reg, current, source).acquire()
+        release = threading.Timer(0.5, os.close, (holder,))
+        release.start()
+        lease = SessionLease(self.reg, current, source)
+        try:
+            lease.acquire()
+        finally:
+            lease.close()
+            release.join()
 
     def test_unsupported_session_combinations_rejected(self):
         for args in (("-a", "grok", "--persist-session", "task"),

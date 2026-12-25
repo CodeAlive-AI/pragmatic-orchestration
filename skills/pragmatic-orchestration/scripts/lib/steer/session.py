@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -185,6 +186,11 @@ def plan_continuation(
     }
 
 
+# A finished run is published as terminal before its backend process is closed;
+# the session stays locked for those last seconds.
+CLEANUP_WAIT_S = 8.0
+
+
 class SessionLease:
     def __init__(
         self,
@@ -225,7 +231,7 @@ class SessionLease:
         lock_path = anchor_dir / "control" / "session.lock"
         self._fd = open_lock_fd(lock_path)
         try:
-            lock_exclusive(self._fd, blocking=False)
+            self._lock_after_cleanup()
             state_path = anchor_dir / "session.json"
             if self.source:
                 check_latest(self.registry, self.source, anchor)
@@ -241,6 +247,20 @@ class SessionLease:
         except Exception:
             self.close()
             raise
+
+    def _lock_after_cleanup(self) -> None:
+        """Take the lock; wait only while the source run is still closing its backend."""
+        deadline = time.monotonic() + CLEANUP_WAIT_S
+        while True:
+            closing = bool(self.source) and (
+                self.registry.load_meta(self.source).get("cleanup_status") == "pending")
+            try:
+                lock_exclusive(self._fd, blocking=False)
+                return
+            except BlockingIOError:
+                if not closing or time.monotonic() >= deadline:
+                    raise
+            time.sleep(0.1)
 
     def close(self) -> None:
         if self._fd is not None:

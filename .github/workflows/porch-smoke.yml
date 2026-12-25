@@ -70,6 +70,22 @@ jobs:
       - name: porch --help
         run: bash scripts/porch --help
 
+      # Claude Code users set this in Git Bash; run.sh has the same check but
+      # does not run on Windows.
+      - name: Git Bash with MSYS path conversion off
+        if: runner.os == 'Windows'
+        env:
+          MSYS_NO_PATHCONV: '1'
+        run: |
+          export PORCH_CONFIG="$PWD/scripts/tests/fixtures/test-config.json"
+          agents="$(bash scripts/porch --list-agents)"
+          grep -F '<porch-plan>' <<<"$agents"
+          export PORCH_BIN_CODEX="$(cygpath -m "$PWD/scripts/tests/fakes/fake-codex")"
+          export PORCH_RUN_DIR="$(mktemp -d)/run"
+          mkdir -p "$PORCH_RUN_DIR"
+          answer="$(bash scripts/porch review ask --progress none -a codex "review this")"
+          grep -F FAKE_CODEX_OK <<<"$answer"
+
       # The existing shell harness uses POSIX executable and /tmp semantics.
       # Windows is gated by native-Python integration tests above.
       - name: Full offline regression suite

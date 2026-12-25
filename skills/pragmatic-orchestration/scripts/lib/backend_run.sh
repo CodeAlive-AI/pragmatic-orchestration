@@ -1327,6 +1327,12 @@ set -e
 # or handoff. The unredacted temp file is replaced in place.
 redact_backend_stderr
 
+if [[ "$BACKEND" == "gemini-cli" && "$RC" -eq 55 ]]; then
+    # Trust also loads the repository's own .gemini settings and .env, so it is
+    # the caller's decision; porch never passes --skip-trust by itself.
+    echo "porch: Gemini CLI does not trust $(pwd). Run gemini there once and trust the folder, or set GEMINI_CLI_TRUST_WORKSPACE=true for this command if you trust its .gemini settings and .env." >> "$BACKEND_ERR"
+fi
+
 # Persist artifacts (best-effort; never fail the run on copy issues)
 if [[ -n "${ART_RAW:-}" ]]; then
     mkdir -p "$(dirname "$ART_RAW")" "$(dirname "$ART_NORM")" "$(dirname "$ART_FINAL")" 2>/dev/null || true

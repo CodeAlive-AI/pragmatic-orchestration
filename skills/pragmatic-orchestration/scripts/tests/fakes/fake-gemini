@@ -27,6 +27,10 @@ case "$MODE" in
     # Empty stdout → backend_run exit 66
     exit 0
     ;;
+  untrusted)
+    echo 'Gemini CLI is not running in a trusted directory.' >&2
+    exit 55
+    ;;
   *)
     echo 'FAKE_GEMINI_OK'
     exit 0

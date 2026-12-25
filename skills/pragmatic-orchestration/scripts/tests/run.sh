@@ -539,6 +539,14 @@ assert_contains "gemini shell runner honors GEMINI_MODEL" "$argv" "--model gemin
 mcp_allow=$(python3 -c 'import json; a=json.load(open("'"$TMP/gemini-overrides.json"'"))["argv"]; i=a.index("--allowed-mcp-server-names"); print(repr(a[i+1]))')
 assert_eq "gemini MCP allowlist is a non-empty sentinel" "$mcp_allow" "'porch-no-mcp-servers'"
 
+# Untrusted folder (Gemini CLI exit 55): fail with the way out, never trust it.
+set +e
+gem_trust_err=$(PORCH_FAKE_GEMINI_MODE=untrusted "$LIB_DIR/backend_run.sh" --mode review --agent-id gemini-cli --raw "q" 2>&1 >/dev/null)
+gem_trust_rc=$?
+set -e
+assert_eq "gemini untrusted folder fails" "$([[ $gem_trust_rc -ne 0 ]] && echo yes)" "yes"
+assert_contains "gemini untrusted folder names the way out" "$gem_trust_err" "GEMINI_CLI_TRUST_WORKSPACE=true"
+
 # Gemini happy path: stdout answer, artifacts, backend label gemini-cli (not plain)
 export PORCH_RUN_DIR="$TMP/run-gemini-ok"
 export PORCH_SAVE_OUTPUTS=1

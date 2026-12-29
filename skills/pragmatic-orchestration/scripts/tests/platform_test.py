@@ -269,6 +269,39 @@ else:
             with self.assertRaisesRegex(RuntimeError, "exit 5"):
                 util.taskkill_tree(123)
 
+    def test_taskkill_not_found_is_success_when_the_tree_is_gone(self):
+        # npm launchers exit by themselves once their child is killed; taskkill
+        # then reports 128 (process not found) for a tree that is already dead.
+        with patch.object(util, "system_executable", return_value="system-taskkill"), \
+             patch.object(util.subprocess, "run", return_value=subprocess.CompletedProcess([], 128)), \
+             patch.object(util, "process_tree", return_value=[123, 456]), \
+             patch.object(util, "pid_alive", return_value=False):
+            util.taskkill_tree(123)
+
+    def test_taskkill_not_found_with_living_descendant_is_observable(self):
+        with patch.object(util, "system_executable", return_value="system-taskkill"), \
+             patch.object(util.subprocess, "run", return_value=subprocess.CompletedProcess([], 128)), \
+             patch.object(util, "process_tree", return_value=[123, 456]), \
+             patch.object(util, "pid_alive", side_effect=lambda pid: pid == 456):
+            with self.assertRaisesRegex(RuntimeError, "exit 128"):
+                util.taskkill_tree(123, timeout=0)
+
+    @unittest.skipUnless(os.name == "nt", "Windows process snapshot")
+    def test_process_tree_lists_descendants(self):
+        proc = subprocess.Popen([sys.executable, "-c",
+                                 "import subprocess,sys; p=subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)']); print(p.pid, flush=True); p.wait()"],
+                                stdout=subprocess.PIPE, text=True)
+        try:
+            child_pid = int(proc.stdout.readline())
+            tree = util.process_tree(proc.pid)
+            self.assertEqual(tree[0], proc.pid)
+            self.assertIn(child_pid, tree)
+            self.assertNotIn(os.getpid(), tree)
+        finally:
+            util.kill_process_group(proc.pid)
+            proc.wait(timeout=10)
+            proc.stdout.close()
+
     def test_taskkill_timeout_is_observable(self):
         with patch.object(util, "system_executable", return_value="system-taskkill"), \
              patch.object(util.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)), \

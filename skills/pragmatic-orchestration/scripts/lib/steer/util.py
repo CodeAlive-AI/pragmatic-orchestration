@@ -274,19 +274,72 @@ def system_executable(name: str) -> str:
     return exe
 
 
+def process_tree(pid: int) -> list[int]:
+    """The process and its descendants, from one Windows process snapshot."""
+    if os.name != "nt":
+        return [pid]
+
+    class ProcessEntry(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", ctypes.wintypes.DWORD),
+            ("cntUsage", ctypes.wintypes.DWORD),
+            ("th32ProcessID", ctypes.wintypes.DWORD),
+            ("th32DefaultHeapID", ctypes.c_size_t),
+            ("th32ModuleID", ctypes.wintypes.DWORD),
+            ("cntThreads", ctypes.wintypes.DWORD),
+            ("th32ParentProcessID", ctypes.wintypes.DWORD),
+            ("pcPriClassBase", ctypes.c_long),
+            ("dwFlags", ctypes.wintypes.DWORD),
+            ("szExeFile", ctypes.c_wchar * 260),
+        ]
+
+    create = _k32.CreateToolhelp32Snapshot
+    create.argtypes = (ctypes.wintypes.DWORD, ctypes.wintypes.DWORD)
+    create.restype = ctypes.wintypes.HANDLE
+    # TH32CS_SNAPPROCESS
+    snapshot = create(0x00000002, 0)
+    if snapshot == ctypes.c_void_p(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    children: Dict[int, list[int]] = {}
+    try:
+        entry = ProcessEntry()
+        entry.dwSize = ctypes.sizeof(ProcessEntry)
+        for step in (_k32.Process32FirstW, _k32.Process32NextW):
+            step.argtypes = (ctypes.wintypes.HANDLE, ctypes.POINTER(ProcessEntry))
+            step.restype = ctypes.wintypes.BOOL
+        found = _k32.Process32FirstW(snapshot, ctypes.byref(entry))
+        while found:
+            children.setdefault(entry.th32ParentProcessID, []).append(entry.th32ProcessID)
+            found = _k32.Process32NextW(snapshot, ctypes.byref(entry))
+    finally:
+        _k32.CloseHandle(snapshot)
+    tree = [pid]
+    for member in tree:
+        tree.extend(child for child in children.get(member, []) if child not in tree)
+    return tree
+
+
 def taskkill_tree(pid: int, timeout: float = 5.0) -> None:
     """Force a Windows process tree to stop, reporting failure or timeout."""
     deadline = time.monotonic() + timeout
+    tree = process_tree(pid)
     result = subprocess.run(
         [system_executable("taskkill.exe"), "/F", "/T", "/PID", str(pid)],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         timeout=max(timeout, 0.001),
     )
     # A failure can concern a descendant even when the root has exited.
-    if result.returncode:
-        raise RuntimeError(f"taskkill failed for process tree {pid} (exit {result.returncode})")
-    while pid_alive(pid):
+    # Exit 128 (process not found) also covers a launcher that exited by itself
+    # once its child was killed: that is success only when every member of the
+    # tree seen beforehand is gone.
+    failure = f"taskkill failed for process tree {pid} (exit {result.returncode})"
+    if result.returncode not in (0, 128):
+        raise RuntimeError(failure)
+    members = tree if result.returncode else [pid]
+    while any(pid_alive(member) for member in members):
         if time.monotonic() >= deadline:
+            if result.returncode:
+                raise RuntimeError(failure)
             raise TimeoutError(f"process {pid} is still alive after taskkill")
         time.sleep(0.05)
 

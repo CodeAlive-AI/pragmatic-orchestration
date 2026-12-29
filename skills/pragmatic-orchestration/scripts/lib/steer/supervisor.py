@@ -1317,14 +1317,16 @@ def main(argv: Optional[list] = None) -> int:
     if args.detach_setsid and os.name == "nt":
         # The shell launched THIS process without Windows creation flags.
         # Detaching backend children alone would leave their supervisor tied
-        # to the caller's console. Re-exec it without a console, preserving
+        # to the caller's console. Re-exec it with a hidden console of its own,
+        # not DETACHED_PROCESS: with no console at all, every console backend
+        # it starts opens a visible window. This preserves the
         # redirected log handles and the run-id handshake.
         import subprocess
         child = subprocess.Popen(
             [sys.executable, "-m", "steer.supervisor",
              *[arg for arg in raw_args if arg != "--detach-setsid"]],
             stdin=subprocess.DEVNULL, stdout=sys.stdout, stderr=sys.stderr,
-            creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
+            creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP,
         )
         return child.wait()
     if args.detach_setsid:

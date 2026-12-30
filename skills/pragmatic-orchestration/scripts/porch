@@ -204,6 +204,14 @@ fi
 porch_nested_guard "$1" "${2:-}" || exit $EXIT_CONFIG_ERROR
 
 case "$1" in
+    review|delegate|media|fleet)
+        source "$LIB_DIR/scrub_env.sh"
+        porch_refuse_keyless "$LIB_DIR" "$@" || exit $?
+        porch_scrub_env "$LIB_DIR"
+        ;;
+esac
+
+case "$1" in
     -h|--help|help)
         usage
         exit $EXIT_OK

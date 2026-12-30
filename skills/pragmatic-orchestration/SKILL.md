@@ -43,6 +43,15 @@ Resolve this from the loaded skill path, never from the caller's working directo
 root, or `PATH`. Do not execute the entrypoint as a relative path. Keep the shell in the
 repository the external agent should inspect or change.
 
+## Executors get no API keys
+
+`delegate`, `review`, `media` and `fleet` drop every `*_KEY`, `*_TOKEN`,
+`*_SECRET`, `*_PASSWORD` and `AWS_BEARER_TOKEN*` variable before they start a
+backend, and in the zsh shells the backend starts (`scripts/lib/scrub_env.sh`).
+Backends sign in with their own stored logins; a `vercel/*` profile without a
+stored OpenCode login is refused at once. This protects against printing a key by
+accident. It is not a barrier: a full-access worker can still read your files.
+
 ## Prompt transport is part of the launch
 
 Every `review ask` invocation must visibly transport a non-empty prompt in the

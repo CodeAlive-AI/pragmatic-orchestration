@@ -1711,6 +1711,13 @@ else
   FAIL=$((FAIL + 1))
 fi
 
+# Codex rollout detection and poll-streak boundaries.
+if PYTHONDONTWRITEBYTECODE=1 python3 "$TESTS_DIR/steer/test_poll_watchdog.py"; then
+  PASS=$((PASS + 1))
+else
+  FAIL=$((FAIL + 1))
+fi
+
 # Portable locking, process lifetime, launchers, and native supervisor checks.
 if PYTHONDONTWRITEBYTECODE=1 python3 "$TESTS_DIR/fleet_test.py"; then
   PASS=$((PASS + 1))

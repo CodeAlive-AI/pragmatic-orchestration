@@ -898,6 +898,7 @@ def cmd_list(args: argparse.Namespace) -> int:
                     else None
                 ),
                 "switched_from": m.get("switched_from"),
+                "poll_watchdog": m.get("poll_watchdog"),
             }
             for m in runs
         ]
@@ -914,9 +915,10 @@ def cmd_list(args: argparse.Namespace) -> int:
         if m.get("unreadable"):
             print(f"{str(m.get('run_id')):<26} {'unreadable':<10} {preview_text(m.get('unreadable'), 60)}")
             continue
+        warning = f" [poll watchdog: {m['poll_watchdog']}]" if m.get("poll_watchdog") else ""
         print(
             f"{str(m.get('run_id')):<26} {str(m.get('effective_status')):<10} "
-            f"{str(m.get('agent_id')):<20} {str(m.get('started_at')):<21} {m.get('cwd')}"
+            f"{str(m.get('agent_id')):<20} {str(m.get('started_at')):<21} {m.get('cwd')}{warning}"
         )
     return 0
 

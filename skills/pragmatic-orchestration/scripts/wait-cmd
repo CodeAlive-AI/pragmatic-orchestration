@@ -8,7 +8,7 @@ if [ "${1:-}" = --lines ]; then lines=${2:-40}; shift 2; fi
 [ $# -gt 0 ] || { echo "usage: wait-cmd [--lines N] -- command [args...]" >&2; exit 2; }
 log=$(mktemp "${TMPDIR:-/tmp}/wait-cmd.XXXXXX") || exit 2
 start=$SECONDS
-"$@" > "$log" 2>&1
+PORCH_WAIT_LOG="$log" "$@" > "$log" 2>&1
 code=$?
 printf '== exit %s after %ss; whole output: %s ==\n' "$code" "$((SECONDS - start))" "$log"
 tail -n "$lines" "$log"

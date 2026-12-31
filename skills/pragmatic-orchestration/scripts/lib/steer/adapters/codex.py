@@ -57,6 +57,7 @@ class CodexAdapter(BackendAdapter):
         self._raw_path = Path(self.artifacts_dir) / "raw" / f"{self.agent_id or 'codex'}.jsonl"
         # Where Codex itself saves a persistent thread (thread.path).
         self.native_session_path: Optional[str] = None
+        self.native_session_offset: Optional[int] = None
         # Final answer only from a natural completed turn (never interrupted).
         self._result_text: Optional[str] = None
         # Per-turn streamed deltas (reset on each replacement turn).
@@ -91,9 +92,11 @@ class CodexAdapter(BackendAdapter):
             "sandbox_mode=\"danger-full-access\"",
             "-c",
             "approval_policy=\"never\"",
-            # A long command is waited for in one call: by default an empty poll returns after 5 minutes.
+            # The terminal poll and the code-mode cell have independent wait budgets.
             "-c",
             "background_terminal_max_timeout=3600000",
+            "-c",
+            "features.code_mode.default_exec_yield_time_ms=3600000",
         ]
 
     def _on_notification(self, msg: Dict[str, Any]) -> None:
@@ -305,6 +308,13 @@ class CodexAdapter(BackendAdapter):
         native_path = thread.get("path")
         if isinstance(native_path, str) and native_path:
             self.native_session_path = native_path
+            if self.resume_thread_id:
+                try:
+                    self.native_session_offset = Path(native_path).stat().st_size
+                except OSError:
+                    pass  # Never replay old polls when the resume boundary is unknown.
+            else:
+                self.native_session_offset = 0
         if self.on_session_ready:
             self.on_session_ready(self._thread_id)
         # turn/start with initial task (schema: TurnStartParams — threadId + input required)

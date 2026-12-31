@@ -554,6 +554,8 @@ build_cmd_codex() {
         CMD+=(--json)
     else
         # delegate YOLO: full bypass, no sandbox
+        CMD+=(-c background_terminal_max_timeout=3600000
+              -c features.code_mode.default_exec_yield_time_ms=3600000)
         if [[ -n "$EFFORT" ]]; then
             CMD+=(-c "model_reasoning_effort=\"$EFFORT\"")
         fi

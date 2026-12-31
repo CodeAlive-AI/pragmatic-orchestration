@@ -16,6 +16,7 @@ from .config_loader import agent_settings
 from .delivery import record_delivery
 from .launcher import BACKEND_LAUNCHERS, launcher_metadata
 from .mailbox import Mailbox, MailboxError
+from . import poll_watchdog
 from .registry import Registry, RegistryError, TERMINAL_STATUSES
 from .session import DURABLE_BACKENDS, SessionLease, plan_continuation
 from .tally import STREAM_KINDS, StreamTally
@@ -361,6 +362,10 @@ class Supervisor:
         assert self.adapter and self.mailbox and self.run_id
         last_progress = time.time()
         last_registry_heartbeat = time.time()
+        rollout = getattr(self.adapter, "native_session_path", None)
+        offset = getattr(self.adapter, "native_session_offset", None)
+        watchdog = poll_watchdog.PollWatchdog(Path(rollout), offset) if rollout and offset is not None else None
+        next_scan = time.monotonic()
         while not self._shutting_down:
             # Control cancel file
             if self.registry.cancel_requested(self.run_id):
@@ -396,6 +401,22 @@ class Supervisor:
                 self._finalize(status=status, exit_code=code, final_text=text,
                                error=str(getattr(self.adapter, "_error", "") or ""))
                 return code
+
+
+            if watchdog and time.monotonic() >= next_scan:
+                next_scan = time.monotonic() + 1
+                try:
+                    target = watchdog.scan()
+                    if target:
+                        watchdog = None
+                        self._update_registry_meta(poll_watchdog=target)
+                        self.mailbox.enqueue(
+                            kind="steer", mode="auto", client_id=poll_watchdog.CLIENT_ID,
+                            content=poll_watchdog.MESSAGE,
+                        )
+                except (OSError, MailboxError) as e:
+                    watchdog = None
+                    progress("steer", f"run_id={self.run_id}", f"poll_watchdog_error={e}")
 
             # Registry health is independent of model output. A busy streaming
             # agent may emit events continuously, so do not tie recovery to the

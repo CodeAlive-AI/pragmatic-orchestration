@@ -208,6 +208,8 @@ case "$1" in
         source "$LIB_DIR/scrub_env.sh"
         porch_refuse_keyless "$LIB_DIR" "$@" || exit $?
         porch_scrub_env "$LIB_DIR"
+        # The executor contract names this one-call wait for long commands.
+        export PORCH_WAIT="${LIB_DIR%/lib}/wait-cmd"
         ;;
 esac
 

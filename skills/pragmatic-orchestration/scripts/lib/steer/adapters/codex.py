@@ -91,6 +91,9 @@ class CodexAdapter(BackendAdapter):
             "sandbox_mode=\"danger-full-access\"",
             "-c",
             "approval_policy=\"never\"",
+            # A long command is waited for in one call: by default an empty poll returns after 5 minutes.
+            "-c",
+            "background_terminal_max_timeout=3600000",
         ]
 
     def _on_notification(self, msg: Dict[str, Any]) -> None:

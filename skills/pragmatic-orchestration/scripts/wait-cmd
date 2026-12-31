@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# One call for a long command: waits to the end, then prints the exit code and the last lines.
+# The whole output stays in a file. An executor calls it once instead of polling.
+set -u
+lines=40
+if [ "${1:-}" = --lines ]; then lines=${2:-40}; shift 2; fi
+[ "${1:-}" = -- ] && shift
+[ $# -gt 0 ] || { echo "usage: wait-cmd [--lines N] -- command [args...]" >&2; exit 2; }
+log=$(mktemp "${TMPDIR:-/tmp}/wait-cmd.XXXXXX") || exit 2
+start=$SECONDS
+"$@" > "$log" 2>&1
+code=$?
+printf '== exit %s after %ss; whole output: %s ==\n' "$code" "$((SECONDS - start))" "$log"
+tail -n "$lines" "$log"
+exit "$code"

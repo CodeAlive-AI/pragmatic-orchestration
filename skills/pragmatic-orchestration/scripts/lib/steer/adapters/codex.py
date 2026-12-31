@@ -281,7 +281,7 @@ class CodexAdapter(BackendAdapter):
                     "version": "1.0.0",
                 }
             },
-            timeout=60.0,
+            timeout=300.0,
         )
         # thread/start with YOLO sandbox (schema: ThreadStartParams)
         thread_params: Dict[str, Any] = {
@@ -297,7 +297,7 @@ class CodexAdapter(BackendAdapter):
             thread_params.pop("ephemeral")
             thread_params["threadId"] = self.resume_thread_id
         # Failure is explicit: never fall back to thread/start or replay the old task.
-        result = self.rpc.request(method, thread_params, timeout=60.0)
+        result = self.rpc.request(method, thread_params, timeout=300.0)
         thread = (result or {}).get("thread") or result or {}
         self._thread_id = thread.get("id") or (result or {}).get("threadId")
         self.session_id = self._thread_id
@@ -327,7 +327,7 @@ class CodexAdapter(BackendAdapter):
         }
         if self.effort:
             turn_params["effort"] = self.effort
-        turn_result = self.rpc.request("turn/start", turn_params, timeout=60.0)
+        turn_result = self.rpc.request("turn/start", turn_params, timeout=300.0)
         turn = (turn_result or {}).get("turn") or {}
         tid = turn.get("id") or (turn_result or {}).get("turnId")
         if tid:

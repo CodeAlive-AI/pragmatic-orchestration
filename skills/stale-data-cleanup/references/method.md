@@ -123,7 +123,8 @@ Read the reports as claims. Check these yourself:
   that no zone covered. Audits miss large items; executors find some later, and
   that is expected.
 - **Shared blocks.** On copy-on-write filesystems the scan overstates what
-  removal frees. Measure the real gain of the first removals of a kind (volume
+  removal frees. On macOS, rank checkouts by `scripts/freed.py <folder> ...`
+  (what each frees by itself; `--together` for a set), never by `du`. Elsewhere, measure the real gain of the first removals of a kind (volume
   used before and after, divided by the nominal size) and apply that factor to
   the rest; label estimates "upper bound". A dependency folder that is a clone
   of the package store frees almost nothing by itself.

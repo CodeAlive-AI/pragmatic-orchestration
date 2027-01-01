@@ -203,7 +203,7 @@ assert_eq "every shipped profile role is known to the role map" "$unknown_shippe
 unread_profile_fields=$(python3 - "$SKILL_DIR/config.example.json" "$FIX/test-config.json" <<'PY'
 import json, sys
 read = {"backend", "model", "role", "effort", "label",
-        "review_instructions", "supports_delegate", "web_search"}
+        "review_instructions", "supports_delegate", "web_search", "service_tier"}
 bad = set()
 for path in sys.argv[1:]:
     for agent in json.load(open(path)).get("agents", {}).values():
@@ -406,6 +406,15 @@ argv=$(python3 -c 'import json; print(" ".join(json.load(open("'"$TMP/codex-over
 assert_contains "codex shell runner honors CODEX_MODEL" "$argv" "--model gpt-codex-override"
 assert_contains "codex shell runner honors CODEX_EFFORT" "$argv" 'model_reasoning_effort="xhigh"'
 assert_not_contains "codex effort override replaces config effort" "$argv" 'model_reasoning_effort="high"'
+
+# Codex Fast is a service tier set per profile for that run only. Standard
+# profiles send nothing and keep the user's config.toml value.
+PORCH_CONFIG="$SKILL_DIR/config.example.json" dump_delegate codex-gpt-6-luna-max-fast "$TMP/codex-fast.json"
+argv=$(python3 -c 'import json; print(" ".join(json.load(open("'"$TMP/codex-fast.json"'"))["argv"]))')
+assert_contains "codex fast profile sends service_tier priority" "$argv" '-c service_tier="priority"'
+PORCH_CONFIG="$SKILL_DIR/config.example.json" dump_delegate codex-gpt-6-luna-max "$TMP/codex-std.json"
+argv=$(python3 -c 'import json; print(" ".join(json.load(open("'"$TMP/codex-std.json"'"))["argv"]))')
+assert_not_contains "codex standard profile sends no service_tier" "$argv" 'service_tier'
 
 # Claude review: non-planning report workflow with full Bash.
 dump_review claude-code "$TMP/claude-review.json"

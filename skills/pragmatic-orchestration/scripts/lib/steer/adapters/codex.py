@@ -291,6 +291,8 @@ class CodexAdapter(BackendAdapter):
             "approvalPolicy": "never",
             "ephemeral": not self.persist_session,
         }
+        if self.service_tier:
+            thread_params["serviceTier"] = self.service_tier
         method = "thread/start"
         if self.resume_thread_id:
             method = "thread/resume"
@@ -327,6 +329,8 @@ class CodexAdapter(BackendAdapter):
         }
         if self.effort:
             turn_params["effort"] = self.effort
+        if self.service_tier:
+            turn_params["serviceTier"] = self.service_tier
         turn_result = self.rpc.request("turn/start", turn_params, timeout=300.0)
         turn = (turn_result or {}).get("turn") or {}
         tid = turn.get("id") or (turn_result or {}).get("turnId")

@@ -341,6 +341,7 @@ class ResolvedBackend:
     capabilities: BackendCapabilities = field(default_factory=lambda: _BACKEND_CAPS["codex-cli"])
     mode_capabilities: Optional[ModeCapabilities] = None
     access_class: str = "readonly"
+    service_tier: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         d = {
@@ -348,6 +349,7 @@ class ResolvedBackend:
             "backend": self.backend,
             "model": self.model,
             "effort": self.effort,
+            "service_tier": self.service_tier,
             "binary": self.binary,
             "label": self.label,
             "role": self.role,
@@ -471,6 +473,7 @@ def resolve_agent(
         capabilities=caps,
         mode_capabilities=mode_caps,
         access_class=access,
+        service_tier=str(agent.get("service_tier") or ""),
     )
 
 

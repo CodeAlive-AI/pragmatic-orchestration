@@ -15,6 +15,14 @@
       "role": "analyst",
       "label": "Codex GPT-6 Luna Max"
     },
+    "codex-gpt-6-luna-max-fast": {
+      "backend": "codex-cli",
+      "model": "gpt-6-luna",
+      "effort": "max",
+      "service_tier": "priority",
+      "role": "analyst",
+      "label": "Codex GPT-6 Luna Max Fast (service tier priority)"
+    },
     "codex-gpt-6-luna-xhigh": {
       "backend": "codex-cli",
       "model": "gpt-6-luna",
@@ -35,6 +43,14 @@
       "effort": "high",
       "role": "analyst",
       "label": "Codex GPT-6.1 Terra"
+    },
+    "codex-gpt-6.1-terra-xhigh-fast": {
+      "backend": "codex-cli",
+      "model": "gpt-6.1-terra",
+      "effort": "xhigh",
+      "service_tier": "priority",
+      "role": "analyst",
+      "label": "Codex GPT-6.1 Terra XHigh Fast (service tier priority)"
     },
     "opencode": {
       "backend": "opencode",

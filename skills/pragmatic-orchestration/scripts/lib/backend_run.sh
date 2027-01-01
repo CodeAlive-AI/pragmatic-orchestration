@@ -173,6 +173,7 @@ def emit(k, v):
 emit("BACKEND", d.get("backend"))
 emit("MODEL", d.get("model"))
 emit("EFFORT", d.get("effort"))
+emit("SERVICE_TIER", d.get("service_tier"))
 emit("LABEL", d.get("label") or d.get("agent_id"))
 emit("ROLE_ID", d.get("role") or "analyst")
 emit("BIN", d.get("binary"))
@@ -191,6 +192,9 @@ else
     MODEL="$(config_get_field "$AGENT_ID" model)"
     LABEL="$(config_get_field "$AGENT_ID" label)"; LABEL="${LABEL:-$AGENT_ID}"
     EFFORT="$(config_get_field "$AGENT_ID" effort)"
+    # Codex service tier per profile ("priority" = Fast, "default" = standard).
+    # Empty means the profile sets nothing and the user's config.toml applies.
+    SERVICE_TIER="$(config_get_field "$AGENT_ID" service_tier)"
     ROLE_ID="${ROLE_OVERRIDE:-$(config_get_field "$AGENT_ID" role)}"
     ROLE_ID="${ROLE_ID:-analyst}"
     REVIEW_INSTRUCTIONS=""
@@ -526,6 +530,9 @@ build_cmd_codex() {
         if [[ -n "$EFFORT" ]]; then
             CMD+=(-c "model_reasoning_effort=\"$EFFORT\"")
         fi
+        if [[ -n "$SERVICE_TIER" ]]; then
+            CMD+=(-c "service_tier=\"$SERVICE_TIER\"")
+        fi
         # A review shell is a working shell: tests, builds and package or
         # documentation lookups need temp, the working folder and the network.
         # workspace-write keeps writes to the working folder and temp, and
@@ -558,6 +565,9 @@ build_cmd_codex() {
               -c features.code_mode.default_exec_yield_time_ms=3600000)
         if [[ -n "$EFFORT" ]]; then
             CMD+=(-c "model_reasoning_effort=\"$EFFORT\"")
+        fi
+        if [[ -n "$SERVICE_TIER" ]]; then
+            CMD+=(-c "service_tier=\"$SERVICE_TIER\"")
         fi
         CMD+=(exec --model "$MODEL" --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check)
         CMD+=(--json)

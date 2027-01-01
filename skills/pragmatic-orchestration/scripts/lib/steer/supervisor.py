@@ -300,6 +300,7 @@ class Supervisor:
                 binary=binary,
                 model=model,
                 effort=effort,
+                service_tier=agent.get("service_tier") or "",
                 cwd=self.cwd,
                 artifacts_dir=self.artifacts_dir,
                 agent_id=self.agent_id,

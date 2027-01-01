@@ -47,6 +47,7 @@ class BackendAdapter:
         binary: str,
         model: str,
         effort: str = "",
+        service_tier: str = "",
         cwd: str,
         artifacts_dir: str,
         agent_id: str = "",
@@ -54,6 +55,8 @@ class BackendAdapter:
         self.binary = binary
         self.model = model
         self.effort = effort
+        # Codex service tier ("priority" = Fast); empty leaves the user's config in charge.
+        self.service_tier = service_tier
         self.cwd = cwd
         self.artifacts_dir = artifacts_dir
         self.agent_id = agent_id

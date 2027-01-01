@@ -26,6 +26,7 @@ has it works unchanged, and `--list-agents` warns until the key is deleted.
 | `model` | Backend model id |
 | `role` | Role prompt for wrapped review prompts: `analyst` (default), `lateral`, `security`, `correctness`, `performance`, `architecture`, `consistency`, or `auditor`; not resolved under `--assignment`, and an unknown id is refused when it is |
 | `effort` | Backend reasoning effort/variant |
+| `service_tier` | Optional, `codex-cli` only: `"priority"` is Codex Fast (a service tier of the same model, uses more quota), `"default"` is standard. Sent as `-c service_tier=...` for that run only; empty leaves the user's `~/.codex/config.toml` in charge |
 | `label` | Human-readable output label |
 | `review_instructions` | Optional profile-specific instructions for non-raw review prompts |
 | `supports_delegate` | Optional; set false for review-only profiles |

@@ -65,3 +65,4 @@ skills/*/config.json
 
 # Remote-agents bridge secrets and state (never commit)
 skills/*/.bridge-state/
+.zcompdump

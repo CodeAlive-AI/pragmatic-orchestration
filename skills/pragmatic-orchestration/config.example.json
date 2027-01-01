@@ -217,6 +217,13 @@
       "role": "lateral",
       "label": "OC-Go Muse Spark 1.3 Contributor"
     },
+    "opencode-go-muse-ember-1.1": {
+      "backend": "opencode",
+      "model": "opencode-go/muse-ember-1.1",
+      "effort": "max",
+      "role": "lateral",
+      "label": "OC-Go Muse Ember 1.1"
+    },
     "opencode-go-deepseek-v4.1-flash": {
       "backend": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",

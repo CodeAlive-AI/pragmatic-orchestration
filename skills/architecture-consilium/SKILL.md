@@ -1,6 +1,6 @@
 ---
 name: architecture-consilium
-description: "Convene a consilium, a council of independent architect models, on a large or risky change in an existing system: researched context, independent designs from several of the strongest models, a choice by evidence, a check by a model that did not write the design, and a specification at the end. Use when the user asks to design, architect or specify a complex change before implementation, wants several models or independent architects on a design, or names this workflow (\"architecture consilium\", \"convene a consilium\", \"council of architects\", \"prepare a spec for this change\", \"собери архитектурный консилиум\", \"созови консилиум\", \"спроектируй сложное изменение\", \"подготовь спецификацию\"). Runs as a coordinated multi-agent job in Coordinator Mode and ends with a specification and a status, never with code. Not for a clear local change or a single design question (use pragmatic-architecture or one review), not for implementing a specification, and never for a delegated worker."
+description: "Council of independent architect models on a large or risky change; ends with a specification, never code. Use for \"architecture consilium\", «архитектурный консилиум», «спроектируй сложное изменение», or when several models should design one change. Not for a single design question (pragmatic-architecture) or a delegated worker."
 ---
 
 # Architecture Consilium

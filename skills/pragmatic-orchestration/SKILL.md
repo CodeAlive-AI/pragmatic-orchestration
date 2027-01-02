@@ -1,6 +1,6 @@
 ---
 name: pragmatic-orchestration
-description: "Orchestrate coding agents economically: reach accepted results cheaper and faster by delegating implementation, research, review and media work to the cheapest capable model, in parallel where possible, while the orchestrator keeps design and acceptance. Runs external coding agents (Codex, Claude Code, OpenCode, native Grok Build, Gemini, Devin CLI, Antigravity CLI, Cursor CLI) through the porch CLI; the same briefing and acceptance rules apply to built-in subagents. Use for delegating or parallelizing work across models, saving frontier-model quota, independent single-model opinions and code review, transcribing or describing audio and video, generating, editing or describing images, steerable research, full-access delegation, long-running work, reattaching to delegated runs, viewing subagents in the optional UI, or finding, searching, reading, starting, opening and archiving sessions of Claude Desktop and Codex apps. Not for simple questions answerable from docs or the current codebase."
+description: "Delegate work to the cheapest capable model through the porch CLI or built-in subagents. Use to delegate or parallelize implementation, research or review, get another model's opinion, transcribe audio or video, generate or edit images, reattach to a run, or find, read, start and archive sessions of the Claude and Codex desktop apps."
 ---
 
 # Pragmatic Orchestration

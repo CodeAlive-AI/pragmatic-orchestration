@@ -1,6 +1,6 @@
 ---
 name: stale-data-cleanup
-description: "Find and remove stale data on a developer's machines by evidence, with verdicts instead of a checklist for the owner: finished agent workspaces and git worktrees, old task checkouts, build and run output, package and model caches, container images, on a laptop and on remote dev hosts. Use when a disk is full or keeps filling, or the user asks to free space, clean up after coding agents, close old workspaces or worktrees, audit what takes the space, or work out what is obsolete (\"disk is full\", \"free up space\", \"clean up my machine\", \"what can I delete\", \"диск забит\", \"почисти диск\", \"разбери старые воркспейсы\"), or to watch what grows between cleanups (\"keep the disk under control\"). A cleanup runs as a coordinated multi-agent job in Coordinator Mode; the observer is one read-only session. Not for refactoring or dead code, not for cloud storage or database retention, not for an emergency that must free space within minutes, and never for a delegated worker."
+description: "Find and remove stale data on a laptop or dev hosts by evidence: finished workspaces and worktrees, build output, caches, container images. Use for \"disk is full\", \"free up space\", «почисти диск», «разбери старые воркспейсы», or to watch what grows. Not for dead code, cloud or database retention, or a delegated worker."
 ---
 
 # Stale Data Cleanup

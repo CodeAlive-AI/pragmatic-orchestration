@@ -4,6 +4,10 @@ if [[ "${1:-}" == "serve" || "${1:-}" == "debug" ]]; then
   unset PORCH_FAKE_ARGV_LOG
   exec "$(dirname "$0")/steer/fake-opencode-steer" "$@"
 fi
+if [[ "${1:-} ${2:-}" == "auth list" ]]; then
+  echo 'Vercel AI Gateway  Token Pass                  stored'
+  exit 0
+fi
 LOG="${PORCH_FAKE_ARGV_LOG:-/dev/null}"
 python3 -c '
 import json, os, sys

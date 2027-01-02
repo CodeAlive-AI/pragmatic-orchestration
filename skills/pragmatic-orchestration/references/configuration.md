@@ -123,11 +123,10 @@ fields and add `claude-haiku` to adopt these profiles.
 ### Vercel Token Pass
 
 Both `-a opencode` and `-a opencode-vercel` select DeepSeek V4.1 Flash at
-`max` through Vercel AI Gateway. Connect OpenCode in the
-[Vercel Token Pass setup guide](https://vercel.com/docs/ai-gateway/token-pass)
-and start Porch in a shell that exports `AI_GATEWAY_API_KEY`. Keep the key
-out of Porch configuration. Check plan coverage and usage limits in Vercel
-before running a model. Porch selects the route and does not enforce billing limits.
+`max` through Vercel AI Gateway. They need a Vercel login stored in OpenCode: a key
+exported in the shell is dropped before the worker starts. Setup, check and repair:
+[vercel-token-pass.md](vercel-token-pass.md). Porch selects the route and does not
+enforce billing limits; a key scoped to Token Pass does.
 
 | Porch profile | OpenCode model (all default to `max`) |
 | --- | --- |

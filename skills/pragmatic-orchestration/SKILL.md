@@ -49,7 +49,8 @@ repository the external agent should inspect or change.
 `*_SECRET`, `*_PASSWORD` and `AWS_BEARER_TOKEN*` variable before they start a
 backend, and in the zsh shells the backend starts (`scripts/lib/scrub_env.sh`).
 Backends sign in with their own stored logins; a `vercel/*` profile without a
-stored OpenCode login is refused at once. This protects against printing a key by
+stored OpenCode login is refused at once
+([set it up or repair it](references/vercel-token-pass.md)). This protects against printing a key by
 accident. It is not a barrier: a full-access worker can still read your files.
 
 ## Prompt transport is part of the launch

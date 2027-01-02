@@ -17,15 +17,16 @@ porch_scrub_env() {
     fi
 }
 
-# vercel/* models sign in only with AI_GATEWAY_API_KEY unless OpenCode has a
-# stored Vercel login: say so at once instead of failing at sign-in.
+# vercel/* models sign in with a login stored in OpenCode, because the shell's
+# AI_GATEWAY_API_KEY is dropped above. Ask OpenCode itself: version 2 keeps
+# logins in its database, version 1 in auth.json. Setup and repair:
+# references/vercel-token-pass.md.
 porch_refuse_keyless() {
     local lib=$1 py
     shift
     py=$(command -v python3 || command -v python) || return 0
     PYTHONPATH="$lib" "$py" - "$@" <<'PY'
-import json, os, sys
-from pathlib import Path
+import os, subprocess, sys
 from backend_contract import get_agent
 
 args = sys.argv[1:]
@@ -40,15 +41,19 @@ for flag, value in zip(args, args[1:]):
             pass  # the command itself reports an unknown profile
 refused = [name for name, model in models if model.startswith("vercel/")]
 if refused:
-    data = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    binary = os.environ.get("PORCH_BIN_OPENCODE", "opencode")
     try:
-        logins = json.loads((Path(data) / "opencode" / "auth.json").read_text())
-    except (OSError, ValueError):
-        logins = {}
-    if "vercel" not in logins:
-        print(f"Error: {refused[0]} needs AI_GATEWAY_API_KEY, and porch gives executors no keys "
-              "from the shell. Use another profile, or store a Vercel login with `opencode auth login`.",
-              file=sys.stderr)
+        listed = subprocess.run([binary, "auth", "list"], stdin=subprocess.DEVNULL, capture_output=True,
+                                text=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        sys.exit(0)  # no answer is not a missing login: the backend reports its own error
+    # A row that names the variable is the shell's key, which the worker will not get.
+    stored = any("vercel ai gateway" in row.lower() and "AI_GATEWAY_API_KEY" not in row
+                 for row in listed.stdout.splitlines())
+    if listed.returncode == 0 and not stored:
+        print(f"Error: {refused[0]}: OpenCode has no stored Vercel login, and porch drops AI_GATEWAY_API_KEY "
+              "from the shell. Run `opencode auth login vercel`, or use another profile. "
+              "Setup: references/vercel-token-pass.md.", file=sys.stderr)
         sys.exit(4)
 PY
 }

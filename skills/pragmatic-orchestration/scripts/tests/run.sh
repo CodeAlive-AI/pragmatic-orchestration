@@ -1752,6 +1752,13 @@ else
   FAIL=$((FAIL + 1))
 fi
 
+# Keys of the launching shell never reach a worker; a missing Vercel login is named at once.
+if env -u PORCH_BIN_OPENCODE PYTHONDONTWRITEBYTECODE=1 python3 "$TESTS_DIR/env_scrub_test.py"; then
+  PASS=$((PASS + 1))
+else
+  FAIL=$((FAIL + 1))
+fi
+
 # Retention: `porch prune`, the durable default outputs folder, automatic prune
 if env -u PORCH_RETENTION_AUTO PYTHONDONTWRITEBYTECODE=1 python3 "$TESTS_DIR/retention_test.py"; then
   PASS=$((PASS + 1))

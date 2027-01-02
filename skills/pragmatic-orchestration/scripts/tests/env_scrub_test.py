@@ -43,11 +43,37 @@ class ScrubEnvTest(unittest.TestCase):
         self.assertTrue(any(part.endswith("/from/zshenv") for part in out))
         self.assertFalse(any("zdotdir" in part for part in out))
 
-    def test_keyless_vercel_profile_is_refused_at_once(self):
+    def refused(self, listing, code=0):
+        """What the launch check says when `opencode auth list` prints this."""
+        fake = self.home / "opencode"
+        fake.write_text(f"#!/bin/sh\n[ \"$1 $2\" = 'auth list' ] || exit 9\ncat <<'EOF'\n{listing}\nEOF\nexit {code}\n")
+        fake.chmod(0o755)
+        lib = SCRIPTS / "lib"
+        return subprocess.run(
+            ["bash", "-c", f'source "{lib}/scrub_env.sh"; porch_refuse_keyless "{lib}" -a opencode-vercel'],
+            env={**self.env, "PORCH_BIN_OPENCODE": str(fake)}, capture_output=True, text=True)
+
+    def test_only_the_shells_vercel_key_is_refused_with_the_way_out(self):
+        row = "Vercel AI Gateway  AI_GATEWAY_API_KEY          environment"
+        for listing in (row, "xAI                OAuth                       stored", ""):
+            result = self.refused(listing)
+            self.assertEqual(result.returncode, 4, listing)
+            self.assertIn("opencode auth login vercel", result.stderr)
+
+    def test_a_stored_vercel_login_passes_beside_the_shells_key(self):
+        result = self.refused("Vercel AI Gateway  Token Pass                  stored\n"
+                              "Vercel AI Gateway  AI_GATEWAY_API_KEY          environment")
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+
+    def test_an_opencode_that_cannot_answer_is_not_a_missing_login(self):
+        self.assertEqual(self.refused("error", code=1).returncode, 0)
+
+    def test_porch_refuses_before_it_starts_a_worker(self):
+        self.refused("")
         result = subprocess.run([str(SCRIPTS / "porch"), "delegate", "-a", "opencode-vercel", "task"],
-                                env=self.env, capture_output=True, text=True, cwd=self.home)
+                                env={**self.env, "PORCH_BIN_OPENCODE": str(self.home / "opencode")},
+                                capture_output=True, text=True, cwd=self.home)
         self.assertEqual(result.returncode, 4, result.stderr)
-        self.assertIn("AI_GATEWAY_API_KEY", result.stderr)
 
 
 if __name__ == "__main__":

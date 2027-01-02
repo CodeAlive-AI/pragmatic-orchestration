@@ -63,6 +63,15 @@ class OrchestrationTests(unittest.TestCase):
         self.assertTrue(rid)
         return rid
 
+    def await_cleanup(self, rid):
+        # `wait` returns at the terminal status and `cancel` at once; the detached
+        # supervisor still writes in the run directory. Removing the temporary
+        # tree before it finishes races with its last writes.
+        deadline = time.monotonic() + 10
+        while self.reg.load_meta(rid).get("cleanup_status") != "completed" and time.monotonic() < deadline:
+            time.sleep(0.02)
+        self.assertEqual(self.reg.load_meta(rid).get("cleanup_status"), "completed")
+
     def rpc_calls(self):
         p = self.root / "rpc.jsonl"
         return [json.loads(x) for x in p.read_text().splitlines()] if p.exists() else []
@@ -85,13 +94,7 @@ class OrchestrationTests(unittest.TestCase):
         rid = p.stdout.strip()
         w = self.cli("wait", rid)
         self.assertEqual(w.returncode, 0, w.stderr)
-        # `wait` returns at the terminal status; the detached supervisor still
-        # finishes its cleanup in the run directory. Removing the temporary
-        # tree before that raced with its last writes.
-        deadline = time.monotonic() + 10
-        while self.reg.load_meta(rid).get("cleanup_status") != "completed" and time.monotonic() < deadline:
-            time.sleep(0.02)
-        self.assertEqual(self.reg.load_meta(rid).get("cleanup_status"), "completed")
+        self.await_cleanup(rid)
         self.assertEqual(self.turn_texts(), [CONTRACT + task])
 
     def test_one_shot_prompt_is_prefixed_with_executor_contract(self):
@@ -155,6 +158,7 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(p.stdout.strip(), "run_codex-e2e-named-run")
         self.cli("cancel", "run_codex-e2e-named-run")
+        self.await_cleanup("run_codex-e2e-named-run")
 
     def test_name_rejected_with_one_shot(self):
         p = self.cli("-a", "codex", "--one-shot", "--name", "x", "TASK")
